@@ -144,6 +144,126 @@ export const DAILY_CONCEPT_CATALOG: DailyArchitecturalConcept[] = [
       features: "Glulam beams, timber deck, clerestory windows",
     },
   },
+  {
+    slug: "konkan-laterite-monolith",
+    englishTitle: "Konkan Laterite & Timber Rain Courtyard House",
+    marathiTitle: "कोकण जांभा दगड आणि पावसाळी अंगण घर",
+    marathiLocationTag: "कोकण · स्थानिक जांभा दगड वास्तू",
+    marathiSummary:
+      "कोकणातील लाल जांभा दगड, उताराचे कौलारू छत आणि पावसाचे पाणी साठवणारे मध्यवर्ती अंगण यांचा सुंदर समतोल साधणारे हे निवासस्थान आहे.",
+    marathiDetailStory:
+      "पावसाच्या सरी थेट मधल्या अंगणातील दगडी कुंडात पडतात आणि जांभ्या दगडाच्या भिंती घराला नैसर्गिक गारवा देतात.",
+    request: {
+      prompt:
+        "Konkan laterite masonry courtyard residence with deep overhanging monsoon eaves, inner rain court, and seasoned teakwood colonnade.",
+      plotSize: "45x65 ft (2,925 sq.ft)",
+      facing: "East Facing",
+      style: "Traditional / Vernacular",
+      bedrooms: "4 BHK",
+      budget: "Premium (Luxury Finishes & Amenities)",
+      features: "Rainwater courtyard, laterite masonry, shaded verandah",
+    },
+  },
+  {
+    slug: "modern-pune-wada-atrium",
+    englishTitle: "Contemporary Wada Double-Court Residence",
+    marathiTitle: "आधुनिक वाडा शैलीतील दुहेरी चौक घर",
+    marathiLocationTag: "पुणे · समकालीन वाडा संकल्पना",
+    marathiSummary:
+      "पारंपारिक मराठी वाड्याच्या चौक संकल्पनेला आधुनिक काँक्रीट, काच आणि हिरव्या टेरेस गार्डनची जोड देणारी प्रशस्त रचना.",
+    marathiDetailStory:
+      "आतील चौकात खेळती हवा, सागवानी खांब आणि वरच्या मजल्यावरील लाकडी गॅलरी कुटुंबाला एकत्र बांधून ठेवतात.",
+    request: {
+      prompt:
+        "Contemporary reinterpretation of a traditional Marathi Wada with central landscaped chowk, timber colonnade, and skylight gallery.",
+      plotSize: "50x70 ft (3,500 sq.ft)",
+      facing: "North-East Facing",
+      style: "Contemporary Indian",
+      bedrooms: "4 BHK",
+      budget: "Premium (Luxury Finishes & Amenities)",
+      features: "Central chowk courtyard, double-height dining, terrace garden",
+    },
+  },
+  {
+    slug: "bamboo-earth-ecopavilion",
+    englishTitle: "Engineered Bamboo & Lime-Plaster Eco Villa",
+    marathiTitle: "बांबू आणि चुन्याच्या गिलाव्याचा इको-व्हिला",
+    marathiLocationTag: "झिरो-कार्बन · बांबू व माती तंत्रज्ञान",
+    marathiSummary:
+      "कमी कार्बन उत्सर्जन करणारे ट्रीटेड बांबू ट्रसेस, नैसर्गिक चुन्याचा गिलावा आणि क्रॉस-व्हेंटिलेशन असलेले शांत पर्यावरणपूरक घर.",
+    marathiDetailStory:
+      "बांबूच्या लयबद्ध रचनेतून तयार झालेले छत आणि मऊ नैसर्गिक प्रकाश घरात सकारात्मक ऊर्जेची अनुभूती देतात.",
+    request: {
+      prompt:
+        "Biophilic eco-pavilion built with structural bamboo trusses, lime plaster walls, natural reflection pond, and solar pergola.",
+      plotSize: "40x60 ft (2,400 sq.ft)",
+      facing: "North Facing",
+      style: "Tropical Modernism",
+      bedrooms: "3 BHK",
+      budget: "Standard (Good Quality Materials)",
+      features: "Bamboo pergola, reflection pond, passive cross ventilation",
+    },
+  },
+  {
+    slug: "deccan-brick-vault-house",
+    englishTitle: "Exposed Brick Vault & Courtyard House",
+    marathiTitle: "उघड्या विटांच्या कमानी व अंगण निवास",
+    marathiLocationTag: "दख्खन पठार · पॅसिव्ह कूलिंग",
+    marathiSummary:
+      "उष्ण हवामानासाठी खास उभारलेल्या विटांच्या कमानी, सावलीचे व्हरांडे आणि थंड पाण्याच्या पट्ट्याने वेढलेली रचना.",
+    marathiDetailStory:
+      "दुपारच्या कडक उन्हातही विटांच्या जाड भिंती आणि कमानींमुळे घराचा गाभा नैसर्गिकरीत्या थंड राहतो.",
+    request: {
+      prompt:
+        "Exposed terracotta brick vault residence designed for Deccan climate with shaded verandas, water channel, and lime-rendered interiors.",
+      plotSize: "40x75 ft (3,000 sq.ft)",
+      facing: "East Facing",
+      style: "Contemporary Indian",
+      bedrooms: "3 BHK",
+      budget: "Standard (Good Quality Materials)",
+      features: "Shaded veranda, courtyard water channel, terracotta brick louvers",
+    },
+  },
+  {
+    slug: "cantilevered-hill-glass-studio",
+    englishTitle: "Cantilevered Hilltop Glass & Steel Pavilion",
+    marathiTitle: "डोंगरउतारावरील काच व स्टील पॅव्हेलियन",
+    marathiLocationTag: "हिलस्टेशन व्हिला · पॅनोरॅमिक व्ह्यू",
+    marathiSummary:
+      "डोंगराच्या कड्यावर आधारलेला स्टील व काचेचा हलकाफुलका डेक, जिथून संपूर्ण दरीचे विहंगम दृश्य दिसते.",
+    marathiDetailStory:
+      "जमिनीला कमीत कमी धक्का लावता उभारलेले पिलर्स आणि मोकळ्या डेकवरील सकाळचे धुके या घराला स्वप्नवत बनवतात.",
+    request: {
+      prompt:
+        "Cantilevered steel and low-iron glass hillside residence hovering above basalt slopes with wrap-around timber viewing deck.",
+      plotSize: "50x80 ft (4,000 sq.ft)",
+      facing: "West Facing",
+      style: "Industrial Loft Style",
+      bedrooms: "3 BHK",
+      budget: "Ultra-Luxury (Bespoke Tectonics)",
+      features: "Cantilevered viewing terrace, double-height glass hall, stone plinth",
+    },
+  },
+  {
+    slug: "limestone-zen-waterhouse",
+    englishTitle: "Kota Limestone & Floating Water Courtyard",
+    marathiTitle: "कोटा दगड आणि जलकुंड शांतता निवास",
+    marathiLocationTag: "मिनिमलिस्ट आर्किटेक्चर · झेन रचना",
+    marathiSummary:
+      "मऊ रंगाचा कोटा व चुनखडी दगड, पाण्यावर तरंगणाऱ्या पायऱ्या आणि शांत बागेसह तयार केलेली ध्यानमग्न वास्तुकला.",
+    marathiDetailStory:
+      "भिंतीवर नाचणारी पाण्याची प्रतिबिंबे आणि मोजक्या फर्निचरची सुबक मांडणी मनाला असीम शांतता देते.",
+    request: {
+      prompt:
+        "Minimalist Kota limestone residence centered around a calm lotus reflection courtyard, stepping stone entry, and acoustic timber ceilings.",
+      plotSize: "45x60 ft (2,700 sq.ft)",
+      facing: "North-East Facing",
+      style: "Modern Minimalist",
+      bedrooms: "3 BHK",
+      budget: "Premium (Luxury Finishes & Amenities)",
+      features: "Lotus reflection pool, stepping stone courtyard, timber ceiling",
+    },
+  },
 ];
 
 export function selectDailyConcept(date = new Date(), offset = 0): DailyArchitecturalConcept {

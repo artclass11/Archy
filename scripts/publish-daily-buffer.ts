@@ -11,10 +11,18 @@ import {
   generateWavefrontObj,
 } from "../shared/opensourceArch";
 import {
+  DAILY_CONCEPT_CATALOG,
   generateMarathiSocialPack,
-  selectDailyConcept,
   type DailyArchitecturalConcept,
 } from "../shared/marathiAutomation";
+import {
+  createInitialAutomationState,
+  pickNonRepeatingConcept,
+  validateAndHealMarathiCopy,
+  type AutomationState,
+  type DailyPublishedRecord,
+  type MarathiCopyBundle,
+} from "../shared/contentSelfImprove";
 import {
   generateArchitecturePlan,
   generateArchitectureReel,
@@ -29,6 +37,7 @@ import {
 
 interface DailyMetadataPayload {
   projectId: string;
+  slug: string;
   dateIso: string;
   marathiTitle: string;
   marathiPostCaption: string;
@@ -37,6 +46,8 @@ interface DailyMetadataPayload {
   slideAltTexts: [string, string, string, string];
   imageFiles: [string, string, string, string];
   reelFile: string;
+  qualityScore: number;
+  healingActions: string[];
 }
 
 const ARGS = new Set(process.argv.slice(2));
@@ -44,12 +55,87 @@ const MODE_PREPARE = ARGS.has("--prepare-media-only");
 const MODE_PUBLISH = ARGS.has("--publish");
 const MODE_DRY_RUN = ARGS.has("--dry-run") || (!MODE_PREPARE && !MODE_PUBLISH);
 
+function getMediaRoot(): string {
+  return path.resolve(process.cwd(), "daily-media");
+}
+
+function getStatePath(): string {
+  return path.join(getMediaRoot(), "automation-state.json");
+}
+
+function loadAutomationState(): AutomationState {
+  const statePath = getStatePath();
+  if (!fs.existsSync(statePath)) {
+    return createInitialAutomationState();
+  }
+  try {
+    const raw = JSON.parse(fs.readFileSync(statePath, "utf8")) as Partial<AutomationState>;
+    return {
+      recentSlugs: Array.isArray(raw.recentSlugs) ? raw.recentSlugs.slice(-24) : [],
+      recentTitles: Array.isArray(raw.recentTitles) ? raw.recentTitles.slice(-24) : [],
+      publishedDates: raw.publishedDates && typeof raw.publishedDates === "object" ? raw.publishedDates : {},
+      totalRuns: typeof raw.totalRuns === "number" ? raw.totalRuns : 0,
+      lastError: raw.lastError ?? null,
+    };
+  } catch {
+    return createInitialAutomationState();
+  }
+}
+
+function saveAutomationState(state: AutomationState): void {
+  const mediaRoot = getMediaRoot();
+  fs.mkdirSync(mediaRoot, { recursive: true });
+  fs.writeFileSync(getStatePath(), JSON.stringify(state, null, 2), "utf8");
+}
+
 function commandExists(cmd: string): boolean {
   try {
     execFileSync("which", [cmd], { stdio: "ignore" });
     return true;
   } catch {
     return false;
+  }
+}
+
+function isValidJpegFile(filePath: string): boolean {
+  if (!fs.existsSync(filePath)) return false;
+  const stat = fs.statSync(filePath);
+  if (stat.size < 5_000) return false;
+  const fd = fs.openSync(filePath, "r");
+  try {
+    const buf = Buffer.alloc(3);
+    fs.readSync(fd, buf, 0, 3, 0);
+    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function isValidMp4File(filePath: string): boolean {
+  if (!fs.existsSync(filePath)) return false;
+  const stat = fs.statSync(filePath);
+  if (stat.size < 25_000) return false;
+  const fd = fs.openSync(filePath, "r");
+  try {
+    const buf = Buffer.alloc(12);
+    fs.readSync(fd, buf, 0, 12, 0);
+    return buf.subarray(4, 8).toString("ascii") === "ftyp";
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function renderSingleSvgToJpg(svgPath: string, jpgPath: string): void {
+  const pngPath = `${jpgPath}.tmp.png`;
+  try {
+    execFileSync("rsvg-convert", ["-w", "1080", "-h", "1350", "-o", pngPath, svgPath], {
+      stdio: "inherit",
+    });
+    execFileSync("ffmpeg", ["-y", "-i", pngPath, "-q:v", "2", jpgPath], {
+      stdio: "ignore",
+    });
+  } finally {
+    if (fs.existsSync(pngPath)) fs.unlinkSync(pngPath);
   }
 }
 
@@ -74,17 +160,7 @@ function renderSvgSlidesToJpg(
   ];
 
   for (let i = 0; i < 4; i++) {
-    const svgPath = path.join(outDir, svgFiles[i]);
-    const pngPath = path.join(outDir, `0${i + 1}_slide.png`);
-    const jpgPath = path.join(outDir, jpgNames[i]);
-
-    execFileSync("rsvg-convert", ["-w", "1080", "-h", "1350", "-o", pngPath, svgPath], {
-      stdio: "inherit",
-    });
-    execFileSync("ffmpeg", ["-y", "-i", pngPath, "-q:v", "2", jpgPath], {
-      stdio: "ignore",
-    });
-    if (fs.existsSync(pngPath)) fs.unlinkSync(pngPath);
+    renderSingleSvgToJpg(path.join(outDir, svgFiles[i]), path.join(outDir, jpgNames[i]));
   }
 
   return jpgNames;
@@ -133,6 +209,7 @@ function renderReelMp4FromJpgs(
 
   const reelFile = "reel_9x16.mp4";
   const reelOutPath = path.join(outDir, reelFile);
+  // Add silent stereo AAC audio track so Instagram/Buffer Reel ingestion accepts audio+video streams cleanly
   execFileSync(
     "ffmpeg",
     [
@@ -143,8 +220,17 @@ function renderReelMp4FromJpgs(
       "0",
       "-i",
       concatListPath,
+      "-f",
+      "lavfi",
+      "-i",
+      "anullsrc=channel_layout=stereo:sample_rate=44100",
+      "-shortest",
       "-c:v",
       "libx264",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "128k",
       "-pix_fmt",
       "yuv420p",
       "-movflags",
@@ -168,7 +254,7 @@ async function verifyPublicMediaUrl(url: string): Promise<void> {
   }
 
   let lastStatus = 0;
-  for (let attempt = 1; attempt <= 4; attempt++) {
+  for (let attempt = 1; attempt <= 5; attempt++) {
     const res = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(15_000) });
     if (res.ok) return;
     lastStatus = res.status;
@@ -183,21 +269,22 @@ async function enrichMarathiCopyWithGemini(
   apiKey: string,
   concept: DailyArchitecturalConcept,
   projectId: string,
-  fallback: {
-    marathiTitle: string;
-    marathiPostCaption: string;
-    marathiCarouselCaption: string;
-    marathiReelCaption: string;
-  }
-) {
-  try {
-    const ai = new GoogleGenAI({
-      apiKey,
-      httpOptions: { headers: { "User-Agent": "aistudio-build" } },
-    });
-    const response = await ai.models.generateContent({
-      model: "gemini-4-hydrogen",
-      contents: `You are a Marathi architectural creative director for Instagram (@arcstudio91 & @amormagics).
+  recentTitles: string[],
+  fallback: MarathiCopyBundle,
+  healingActions: string[]
+): Promise<MarathiCopyBundle> {
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { "User-Agent": "aistudio-build" } },
+  });
+
+  const avoidList = recentTitles.length > 0 ? recentTitles.slice(-5).join(" | ") : "None";
+
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const response = await ai.models.generateContent({
+        model: "gemini-4-hydrogen",
+        contents: `You are a Marathi architectural creative director for Instagram (@arcstudio91 & @amormagics).
 Create fresh, engaging Marathi (Devanagari script) captions for today's architecture project (${projectId}):
 - Title: ${concept.englishTitle}
 - Style: ${concept.request.style}
@@ -205,35 +292,41 @@ Create fresh, engaging Marathi (Devanagari script) captions for today's architec
 - Facing: ${concept.request.facing}
 - Features: ${concept.request.features}
 - Brief: ${concept.request.prompt}
+- Avoid repeating these recent post titles/angles: ${avoidList}
+${attempt === 2 ? "- IMPORTANT: Previous draft lacked sufficient Marathi Devanagari prose. Write natural, vivid Marathi architectural storytelling." : ""}
 
 Return valid JSON with exact keys:
 - "marathiTitle": poetic architectural title in Marathi
-- "marathiPostCaption": rich Marathi single-post caption mentioning @arcstudio91, @amormagics, and 8 Marathi+English architecture hashtags
+- "marathiPostCaption": rich Marathi single-post caption mentioning @arcstudio91, @amormagics, and 8–10 Marathi+English architecture hashtags
 - "marathiCarouselCaption": 4-slide walkthrough explanation in Marathi (Slide 1 Exterior, Slide 2 Interior, Slide 3 Material Detail, Slide 4 Site Wide) + @arcstudio91 & @amormagics + hashtags
 - "marathiReelCaption": short punchy Marathi Reel hook + details + @arcstudio91 & @amormagics + #ArchitectureReels #MarathiReels`,
-      config: {
-        thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
-        responseMimeType: "application/json",
-      },
-    });
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
+          responseMimeType: "application/json",
+        },
+      });
 
-    const parsed = JSON.parse(response.text || "{}");
-    if (
-      parsed.marathiTitle &&
-      parsed.marathiPostCaption &&
-      parsed.marathiCarouselCaption &&
-      parsed.marathiReelCaption
-    ) {
-      console.log("[OK] Enhanced Marathi social copy via ARCHY Gemini API");
-      return {
-        marathiTitle: String(parsed.marathiTitle),
-        marathiPostCaption: String(parsed.marathiPostCaption),
-        marathiCarouselCaption: String(parsed.marathiCarouselCaption),
-        marathiReelCaption: String(parsed.marathiReelCaption),
+      const parsed = JSON.parse(response.text || "{}");
+      const candidate: MarathiCopyBundle = {
+        marathiTitle: String(parsed.marathiTitle || ""),
+        marathiPostCaption: String(parsed.marathiPostCaption || ""),
+        marathiCarouselCaption: String(parsed.marathiCarouselCaption || ""),
+        marathiReelCaption: String(parsed.marathiReelCaption || ""),
       };
+
+      const audit = validateAndHealMarathiCopy(candidate, fallback);
+      if (audit.qualityScore >= 85 || attempt === 2) {
+        healingActions.push(...audit.improvementsApplied);
+        console.log(`[OK] AI Marathi copy verified (quality score ${audit.qualityScore}/100)`);
+        return audit.healedCopy;
+      }
+      healingActions.push("Retried AI Marathi generation to improve Devanagari narrative depth");
+    } catch (err: any) {
+      if (attempt === 2) {
+        healingActions.push(`Self-healed Marathi copy to built-in template (${err?.message || "API error"})`);
+        console.warn("[WARN] Marathi AI copy unavailable, self-healed to built-in Marathi pack");
+      }
     }
-  } catch (err: any) {
-    console.warn("[WARN] Marathi AI copy unavailable, using built-in Marathi pack:", err?.message || err);
   }
   return fallback;
 }
@@ -259,7 +352,7 @@ function saveNormalizedImageFromDataUrl(dataUrl: string, targetJpgPath: string):
       ],
       { stdio: "ignore" }
     );
-    return true;
+    return isValidJpegFile(targetJpgPath);
   } catch {
     return false;
   } finally {
@@ -280,10 +373,19 @@ function saveNormalizedReelFromDataUrl(dataUrl: string, targetMp4Path: string): 
         "-y",
         "-i",
         tmpRawPath,
+        "-f",
+        "lavfi",
+        "-i",
+        "anullsrc=channel_layout=stereo:sample_rate=44100",
+        "-shortest",
         "-vf",
         "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,format=yuv420p",
         "-c:v",
         "libx264",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "128k",
         "-pix_fmt",
         "yuv420p",
         "-movflags",
@@ -292,7 +394,7 @@ function saveNormalizedReelFromDataUrl(dataUrl: string, targetMp4Path: string): 
       ],
       { stdio: "ignore" }
     );
-    return true;
+    return isValidMp4File(targetMp4Path);
   } catch {
     return false;
   } finally {
@@ -302,41 +404,57 @@ function saveNormalizedReelFromDataUrl(dataUrl: string, targetMp4Path: string): 
 
 async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
   const dateIso = today.toISOString().split("T")[0];
-  const baseExportsDir = path.resolve(process.cwd(), "daily-media");
+  const baseExportsDir = getMediaRoot();
   const outDir = path.resolve(baseExportsDir, dateIso);
   if (!outDir.startsWith(baseExportsDir + path.sep)) {
     throw new Error("Invalid daily output path.");
   }
   fs.mkdirSync(outDir, { recursive: true });
 
-  const concept = selectDailyConcept(today, 0);
+  const state = loadAutomationState();
+  const healingActions: string[] = [];
+
+  // Keep consistent concept if already initialized today; otherwise pick non-repeating concept
+  const existingToday = state.publishedDates[dateIso];
+  const concept =
+    (existingToday && DAILY_CONCEPT_CATALOG.find((c) => c.slug === existingToday.slug)) ||
+    pickNonRepeatingConcept(DAILY_CONCEPT_CATALOG, state, today);
+
   const freePlan = generateFreeOpenSourcePlan(concept.request);
   const baseMarathi = generateMarathiSocialPack(concept, freePlan.projectId, today);
-
-  const googleApiKey = (process.env.ARCHY || process.env.GEMINI_API_KEY)?.trim();
-  let activePlan = freePlan;
-  let activeCopy = {
+  const baseCopy: MarathiCopyBundle = {
     marathiTitle: baseMarathi.marathiTitle,
     marathiPostCaption: baseMarathi.marathiPostCaption,
     marathiCarouselCaption: baseMarathi.marathiCarouselCaption,
     marathiReelCaption: baseMarathi.marathiReelCaption,
   };
 
+  const googleApiKey = (process.env.ARCHY || process.env.GEMINI_API_KEY)?.trim();
+  let activePlan = freePlan;
+  let candidateCopy = baseCopy;
+
   if (googleApiKey && !MODE_DRY_RUN) {
-    activeCopy = await enrichMarathiCopyWithGemini(
+    candidateCopy = await enrichMarathiCopyWithGemini(
       googleApiKey,
       concept,
       freePlan.projectId,
-      activeCopy
+      state.recentTitles,
+      baseCopy,
+      healingActions
     );
     try {
       const aiPlan = await generateArchitecturePlan(concept.request);
       activePlan = aiPlan;
       console.log(`[OK] Generated Gemini architecture dossier (${aiPlan.projectId})`);
     } catch (err: any) {
-      console.warn("[WARN] AI plan/image call skipped, keeping free studio plan:", err?.message || err);
+      healingActions.push(`Self-healed architecture plan to free parametric engine (${err?.message || "API limit"})`);
+      console.warn("[WARN] AI plan call unavailable, using free studio plan");
     }
   }
+
+  const finalAudit = validateAndHealMarathiCopy(candidateCopy, baseCopy);
+  healingActions.push(...finalAudit.improvementsApplied);
+  const activeCopy = finalAudit.healedCopy;
 
   const svgNames: [string, string, string, string] = [
     "01_hero.svg",
@@ -389,7 +507,6 @@ async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
   if (!MODE_DRY_RUN) {
     imageFiles = renderSvgSlidesToJpg(outDir, svgNames);
 
-    // Upgrade any generated AI renders if ARCHY has image quota
     const aiDataUrls = [
       activePlan.heroImage,
       activePlan.interiorImage,
@@ -397,9 +514,20 @@ async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
       activePlan.wideShotImage,
     ];
     aiDataUrls.forEach((dataUrl, idx) => {
+      const targetJpg = path.join(outDir, imageFiles[idx]);
       if (dataUrl) {
-        const ok = saveNormalizedImageFromDataUrl(dataUrl, path.join(outDir, imageFiles[idx]));
-        if (ok) console.log(`[OK] Upgraded ${imageFiles[idx]} with Gemini AI render`);
+        const ok = saveNormalizedImageFromDataUrl(dataUrl, targetJpg);
+        if (ok) {
+          console.log(`[OK] Upgraded ${imageFiles[idx]} with Gemini AI render`);
+        } else {
+          // Self-heal corrupted/invalid AI image back to deterministic architectural plate
+          renderSingleSvgToJpg(path.join(outDir, svgNames[idx]), targetJpg);
+          healingActions.push(`Self-healed ${imageFiles[idx]} from invalid AI image`);
+        }
+      }
+      if (!isValidJpegFile(targetJpg)) {
+        renderSingleSvgToJpg(path.join(outDir, svgNames[idx]), targetJpg);
+        healingActions.push(`Re-rendered corrupted ${imageFiles[idx]}`);
       }
     });
 
@@ -415,22 +543,34 @@ async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
           detailImage: activePlan.detailImage,
           wideShotImage: activePlan.wideShotImage,
         });
-        if (aiReel.videoUrl && saveNormalizedReelFromDataUrl(aiReel.videoUrl, path.join(outDir, reelFile))) {
+        if (
+          aiReel.videoUrl &&
+          saveNormalizedReelFromDataUrl(aiReel.videoUrl, path.join(outDir, reelFile))
+        ) {
           aiReelDone = true;
           console.log("[OK] Upgraded reel_9x16.mp4 with Gemini AI cinema video");
         }
       } catch (err: any) {
-        console.warn("[WARN] AI cinema reel unavailable, rendering 9:16 showreel from final slides:", err?.message || err);
+        healingActions.push(
+          `Self-healed 9:16 Reel to local FFmpeg Ken Burns MP4 (${err?.message || "video quota unavailable"})`
+        );
+        console.warn("[WARN] AI cinema reel unavailable, rendering 9:16 showreel from final slides");
       }
     }
 
-    if (!aiReelDone) {
+    const reelOutPath = path.join(outDir, reelFile);
+    if (!aiReelDone || !isValidMp4File(reelOutPath)) {
       reelFile = renderReelMp4FromJpgs(outDir, imageFiles);
+      if (!isValidMp4File(reelOutPath)) {
+        throw new Error("Self-healing failed: generated reel_9x16.mp4 is invalid.");
+      }
     }
   }
 
+  const dedupedHealing = Array.from(new Set(healingActions));
   const metadata: DailyMetadataPayload = {
     projectId: activePlan.projectId,
+    slug: concept.slug,
     dateIso,
     marathiTitle: activeCopy.marathiTitle,
     marathiPostCaption: activeCopy.marathiPostCaption,
@@ -439,6 +579,8 @@ async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
     slideAltTexts: baseMarathi.slideAltTexts,
     imageFiles,
     reelFile,
+    qualityScore: finalAudit.qualityScore,
+    healingActions: dedupedHealing,
   };
 
   fs.writeFileSync(
@@ -452,7 +594,33 @@ async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
     "utf8"
   );
 
-  console.log(`[OK] Prepared Marathi Daily Project ${activePlan.projectId} (${dateIso})`);
+  // Update automation state on non-dry-run preparation
+  if (!MODE_DRY_RUN) {
+    const nextSlugs = [...state.recentSlugs.filter((s) => s !== concept.slug), concept.slug].slice(-24);
+    const nextTitles = [
+      ...state.recentTitles.filter((t) => t !== activeCopy.marathiTitle),
+      activeCopy.marathiTitle,
+    ].slice(-24);
+
+    state.recentSlugs = nextSlugs;
+    state.recentTitles = nextTitles;
+    state.totalRuns += 1;
+    state.publishedDates[dateIso] = {
+      ...(state.publishedDates[dateIso] || {}),
+      dateIso,
+      slug: concept.slug,
+      projectId: activePlan.projectId,
+      marathiTitle: activeCopy.marathiTitle,
+      qualityScore: finalAudit.qualityScore,
+      healingActions: dedupedHealing,
+      updatedAt: new Date().toISOString(),
+    };
+    saveAutomationState(state);
+  }
+
+  console.log(
+    `[OK] Prepared Marathi Daily Project ${activePlan.projectId} (${dateIso}, slug: ${concept.slug}, quality: ${finalAudit.qualityScore}/100)`
+  );
   return metadata;
 }
 
@@ -489,42 +657,119 @@ async function publishToBuffer(metadata: DailyMetadataPayload) {
   const channel = await resolveInstagramChannel(token, preferredChannel);
   console.log(`[OK] Connected Instagram channel: ${channel.name} (${channel.id})`);
 
-  const postRes = await publishInstagramSinglePost({
-    token,
-    channelId: channel.id,
-    text: metadata.marathiPostCaption,
-    imageUrl: imageUrls[0],
-    altText: metadata.slideAltTexts[0],
-    mode: queueMode,
-  });
-  console.log(`[OK] Buffer Single Post scheduled/published: ${postRes.id}`);
+  const state = loadAutomationState();
+  const record: DailyPublishedRecord = state.publishedDates[metadata.dateIso] || {
+    dateIso: metadata.dateIso,
+    slug: metadata.slug,
+    projectId: metadata.projectId,
+    marathiTitle: metadata.marathiTitle,
+    qualityScore: metadata.qualityScore,
+    healingActions: [...metadata.healingActions],
+    updatedAt: new Date().toISOString(),
+  };
 
-  const carouselRes = await publishInstagramCarousel({
-    token,
-    channelId: channel.id,
-    text: metadata.marathiCarouselCaption,
-    slides: imageUrls.map((url, idx) => ({
-      imageUrl: url,
-      altText: metadata.slideAltTexts[idx],
-    })),
-    mode: queueMode,
-  });
-  console.log(`[OK] Buffer 4-Slide Carousel scheduled/published: ${carouselRes.id}`);
+  const errors: string[] = [];
 
-  const reelRes = await publishInstagramReel({
-    token,
-    channelId: channel.id,
-    text: metadata.marathiReelCaption,
-    videoUrl,
-    mode: queueMode,
-  });
-  console.log(`[OK] Buffer 9:16 Reel scheduled/published: ${reelRes.id}`);
+  // Idempotent Single Post
+  if (record.singlePostId) {
+    console.log(`[SKIP] Single Post already published today (${record.singlePostId})`);
+  } else {
+    try {
+      const postRes = await publishInstagramSinglePost({
+        token,
+        channelId: channel.id,
+        text: metadata.marathiPostCaption,
+        imageUrl: imageUrls[0],
+        altText: metadata.slideAltTexts[0],
+        mode: queueMode,
+      });
+      record.singlePostId = postRes.id;
+      console.log(`[OK] Buffer Single Post scheduled/published: ${postRes.id}`);
+    } catch (err: any) {
+      errors.push(`Single Post: ${err?.message || err}`);
+    }
+  }
+
+  // Idempotent 4-Slide Carousel
+  if (record.carouselId) {
+    console.log(`[SKIP] 4-Slide Carousel already published today (${record.carouselId})`);
+  } else {
+    try {
+      const carouselRes = await publishInstagramCarousel({
+        token,
+        channelId: channel.id,
+        text: metadata.marathiCarouselCaption,
+        slides: imageUrls.map((url, idx) => ({
+          imageUrl: url,
+          altText: metadata.slideAltTexts[idx],
+        })),
+        mode: queueMode,
+      });
+      record.carouselId = carouselRes.id;
+      console.log(`[OK] Buffer 4-Slide Carousel scheduled/published: ${carouselRes.id}`);
+    } catch (err: any) {
+      errors.push(`Carousel: ${err?.message || err}`);
+    }
+  }
+
+  // Idempotent 9:16 Reel
+  if (record.reelId) {
+    console.log(`[SKIP] 9:16 Reel already published today (${record.reelId})`);
+  } else {
+    try {
+      const reelRes = await publishInstagramReel({
+        token,
+        channelId: channel.id,
+        text: metadata.marathiReelCaption,
+        videoUrl,
+        mode: queueMode,
+      });
+      record.reelId = reelRes.id;
+      console.log(`[OK] Buffer 9:16 Reel scheduled/published: ${reelRes.id}`);
+    } catch (err: any) {
+      errors.push(`Reel: ${err?.message || err}`);
+    }
+  }
+
+  record.updatedAt = new Date().toISOString();
+  state.publishedDates[metadata.dateIso] = record;
+  state.lastError = errors.length > 0 ? errors.join(" | ") : null;
+  saveAutomationState(state);
+
+  const healthReportPath = path.join(getMediaRoot(), "health-report.json");
+  fs.writeFileSync(
+    healthReportPath,
+    JSON.stringify(
+      {
+        dateIso: metadata.dateIso,
+        projectId: metadata.projectId,
+        slug: metadata.slug,
+        channel: channel.name,
+        qualityScore: metadata.qualityScore,
+        healingActions: record.healingActions,
+        published: {
+          singlePostId: record.singlePostId || null,
+          carouselId: record.carouselId || null,
+          reelId: record.reelId || null,
+        },
+        errors,
+        checkedAt: new Date().toISOString(),
+      },
+      null,
+      2
+    ),
+    "utf8"
+  );
+
+  if (errors.length > 0) {
+    throw new Error(`Partial Buffer publish failure (saved progress for retry): ${errors.join("; ")}`);
+  }
 }
 
 async function main() {
   const today = new Date();
   const dateIso = today.toISOString().split("T")[0];
-  const latestPath = path.resolve(process.cwd(), "daily-media", dateIso, "daily-metadata.json");
+  const latestPath = path.resolve(getMediaRoot(), dateIso, "daily-metadata.json");
 
   if (MODE_PREPARE) {
     await prepareDailyAssets(today);
@@ -532,7 +777,7 @@ async function main() {
   }
 
   if (MODE_PUBLISH) {
-    const fallbackLatest = path.resolve(process.cwd(), "daily-media", "latest.json");
+    const fallbackLatest = path.resolve(getMediaRoot(), "latest.json");
     const metadataPath = fs.existsSync(latestPath) ? latestPath : fallbackLatest;
     const metadata: DailyMetadataPayload = fs.existsSync(metadataPath)
       ? JSON.parse(fs.readFileSync(metadataPath, "utf8"))
@@ -544,6 +789,7 @@ async function main() {
   // --dry-run
   const metadata = await prepareDailyAssets(today);
   console.log("[DRY-RUN] Marathi Title:", metadata.marathiTitle);
+  console.log("[DRY-RUN] Quality Score:", `${metadata.qualityScore}/100`);
   console.log("[DRY-RUN] Ready to publish Post, 4-Slide Carousel, and 9:16 Reel to @arcstudio91 via Buffer.");
 }
 

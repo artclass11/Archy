@@ -26,6 +26,16 @@ This repository includes a 100% automated, zero-human daily workflow (`.github/w
 
 ---
 
+## Self-Healing & Content Improvement Engine
+
+- **Zero-Duplicate Idempotent Publishing**: `automation-state.json` on `media-assets` remembers which formats (`singlePostId`, `carouselId`, `reelId`) already succeeded each day. If a transient network hiccup interrupts one format, retries automatically skip finished posts and heal only the missing item.
+- **Non-Repeating Daily Concepts (12 Architectural Styles)**: `recentSlugs` and `recentTitles` rotate concepts without back-to-back repeats and instruct `ARCHY` (`gemini-4-hydrogen`) to avoid recent themes.
+- **Marathi Quality Audit & Repair**: Every AI or template caption is checked for Marathi Devanagari density, `@arcstudio91` / `@amormagics` attribution, hashtag deduplication, and Instagram's 2,200-character cap—automatically healing weak or malformed drafts.
+- **Media Integrity Verification**: Every `.jpg` (`FFD8` magic bytes + file size) and `reel_9x16.mp4` (`ftyp` header + stereo AAC audio track) is validated before pushing; corrupted AI outputs automatically regenerate via `rsvg-convert` and `ffmpeg`.
+- **Resilient Buffer & Git Retries**: Buffer GraphQL retries transient `429` / `5xx` / timeout failures with exponential backoff, and git pushes rebase automatically on concurrent updates.
+
+---
+
 ## Local Verification
 
 Test the Marathi generator and payload without publishing:

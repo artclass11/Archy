@@ -13,6 +13,14 @@ export interface BufferPublishPostResult {
 
 const BUFFER_GRAPHQL_ENDPOINT = "https://api.buffer.com";
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isRetryableStatus(status: number): boolean {
+  return status === 429 || status === 502 || status === 503 || status === 504;
+}
+
 async function bufferGraphql<T = any>(
   token: string,
   query: string,
@@ -22,36 +30,65 @@ async function bufferGraphql<T = any>(
     throw new Error("Buffer API token (AMORDER) is not configured.");
   }
 
-  const response = await fetch(BUFFER_GRAPHQL_ENDPOINT, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token.trim()}`,
-    },
-    body: JSON.stringify({ query, variables }),
-    signal: AbortSignal.timeout(30_000),
-  });
+  const maxAttempts = 3;
+  let lastError: Error | null = null;
 
-  const payload = (await response.json().catch(() => ({}))) as {
-    data?: T;
-    errors?: Array<{ message?: string }>;
-  };
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const response = await fetch(BUFFER_GRAPHQL_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token.trim()}`,
+        },
+        body: JSON.stringify({ query, variables }),
+        signal: AbortSignal.timeout(30_000),
+      });
 
-  if (!response.ok) {
-    throw new Error(
-      `Buffer API request failed (${response.status}): ${payload?.errors?.[0]?.message || response.statusText}`
-    );
+      const payload = (await response.json().catch(() => ({}))) as {
+        data?: T;
+        errors?: Array<{ message?: string }>;
+      };
+
+      if (!response.ok) {
+        const msg = `Buffer API request failed (${response.status}): ${
+          payload?.errors?.[0]?.message || response.statusText
+        }`;
+        if (isRetryableStatus(response.status) && attempt < maxAttempts) {
+          const retryAfterSec = Number(response.headers.get("Retry-After") || "0");
+          const waitMs =
+            retryAfterSec > 0 ? retryAfterSec * 1000 : attempt * 2500 + Math.floor(Math.random() * 600);
+          await sleep(waitMs);
+          continue;
+        }
+        throw new Error(msg);
+      }
+
+      if (Array.isArray(payload.errors) && payload.errors.length > 0) {
+        throw new Error(payload.errors.map((e) => e.message || "GraphQL error").join("; "));
+      }
+
+      if (!payload.data) {
+        throw new Error("Buffer API returned empty data payload.");
+      }
+
+      return payload.data;
+    } catch (err: any) {
+      lastError = err instanceof Error ? err : new Error(String(err));
+      const isNetworkOrTimeout =
+        lastError.name === "TimeoutError" ||
+        lastError.name === "AbortError" ||
+        /fetch failed|network|ECONNRESET|ETIMEDOUT/i.test(lastError.message);
+
+      if (isNetworkOrTimeout && attempt < maxAttempts) {
+        await sleep(attempt * 2500 + Math.floor(Math.random() * 600));
+        continue;
+      }
+      throw lastError;
+    }
   }
 
-  if (Array.isArray(payload.errors) && payload.errors.length > 0) {
-    throw new Error(payload.errors.map((e) => e.message || "GraphQL error").join("; "));
-  }
-
-  if (!payload.data) {
-    throw new Error("Buffer API returned empty data payload.");
-  }
-
-  return payload.data;
+  throw lastError || new Error("Buffer GraphQL request failed after retries.");
 }
 
 export async function listConnectedInstagramChannels(token: string): Promise<BufferChannel[]> {

@@ -18,6 +18,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: daily-instagram-buffer-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   daily-instagram-publish:
     runs-on: ubuntu-latest
@@ -40,13 +44,26 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y librsvg2-bin ffmpeg
 
+      - name: Restore self-healing automation state from media-assets branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TMP_STATE=$(mktemp -d)
+          mkdir -p "$PWD/daily-media"
+          if git clone --depth 1 --branch media-assets "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" "$TMP_STATE" 2>/dev/null; then
+            if [ -f "$TMP_STATE/automation-state.json" ]; then
+              cp "$TMP_STATE/automation-state.json" "$PWD/daily-media/automation-state.json"
+              echo "[OK] Restored automation-state.json"
+            fi
+          fi
+
       - name: Generate daily Marathi architecture project, 4 slides & 9:16 MP4 reel
         env:
           ARCHY: ${{ secrets.ARCHY }}
           GEMINI_API_KEY: ${{ secrets.ARCHY }}
         run: npx tsx scripts/publish-daily-buffer.ts --prepare-media-only
 
-      - name: Publish rendered daily assets to public media-assets branch
+      - name: Publish rendered daily assets to public media-assets branch (with rebase retry)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -60,15 +77,54 @@ jobs:
           }
           mkdir -p "$TMP_DIR/$DATE_ISO"
           cp "$SRC_DIR"/*.jpg "$SRC_DIR"/reel_9x16.mp4 "$SRC_DIR"/daily-metadata.json "$TMP_DIR/$DATE_ISO/"
+          [ -f "$PWD/daily-media/automation-state.json" ] && cp "$PWD/daily-media/automation-state.json" "$TMP_DIR/automation-state.json"
           git -C "$TMP_DIR" config user.name "ArchPlan Automation"
           git -C "$TMP_DIR" config user.email "automation@users.noreply.github.com"
-          git -C "$TMP_DIR" add "$DATE_ISO"
+          git -C "$TMP_DIR" add "$DATE_ISO" automation-state.json || true
           git -C "$TMP_DIR" commit -m "chore(media): daily Marathi architecture assets $DATE_ISO" || echo "No media changes"
-          git -C "$TMP_DIR" push -u origin media-assets
+          for attempt in 1 2 3; do
+            git -C "$TMP_DIR" push -u origin media-assets && break
+            git -C "$TMP_DIR" pull --rebase origin media-assets || true
+            sleep 2
+          done
 
-      - name: Auto-post Marathi Post, Carousel & Reel to @arcstudio91 via Buffer
+      - name: Auto-post Marathi Post, Carousel & Reel to @arcstudio91 via Buffer (self-healing retry)
+        id: buffer_publish
         env:
           AMORDER: ${{ secrets.AMORDER }}
           BUFFER_CHANNEL_NAME: "arcstudio91"
           BUFFER_MODE: ${{ github.event.inputs.buffer_mode || 'addToQueue' }}
-        run: npx tsx scripts/publish-daily-buffer.ts --publish
+        run: |
+          for attempt in 1 2; do
+            npx tsx scripts/publish-daily-buffer.ts --publish && exit 0
+            echo "[WARN] Buffer publish attempt $attempt failed, retrying after 8s with saved idempotent state..."
+            sleep 8
+          done
+          exit 1
+
+      - name: Sync updated idempotent automation state & health report back to media-assets
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TMP_DIR=$(mktemp -d)
+          if git clone --depth 1 --branch media-assets "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" "$TMP_DIR" 2>/dev/null; then
+            [ -f "$PWD/daily-media/automation-state.json" ] && cp "$PWD/daily-media/automation-state.json" "$TMP_DIR/automation-state.json"
+            [ -f "$PWD/daily-media/health-report.json" ] && cp "$PWD/daily-media/health-report.json" "$TMP_DIR/health-report.json"
+            git -C "$TMP_DIR" config user.name "ArchPlan Automation"
+            git -C "$TMP_DIR" config user.email "automation@users.noreply.github.com"
+            git -C "$TMP_DIR" add automation-state.json health-report.json || true
+            git -C "$TMP_DIR" commit -m "chore(state): update self-healing publish state" || echo "No state changes"
+            git -C "$TMP_DIR" pull --rebase origin media-assets || true
+            git -C "$TMP_DIR" push origin media-assets || true
+          fi
+
+      - name: Upload daily automation health report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-marathi-health-report
+          path: |
+            daily-media/health-report.json
+            daily-media/latest.json
+          if-no-files-found: ignore
