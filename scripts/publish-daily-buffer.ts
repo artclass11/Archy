@@ -269,7 +269,7 @@ async function verifyPublicMediaUrl(url: string): Promise<void> {
     await new Promise((r) => setTimeout(r, attempt * 2500));
   }
   throw new Error(
-    `Public media URL is not reachable (HTTP ${lastStatus}): ${url}. Ensure the repository or PUBLIC_MEDIA_BASE_URL is publicly accessible.`
+    `Public media URL is not reachable (HTTP ${lastStatus}): ${url}. If using GitHub media-assets, ensure your repository visibility is Public (private repos return 404 on raw.githubusercontent.com) or set PUBLIC_MEDIA_BASE_URL.`
   );
 }
 
@@ -802,6 +802,10 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("Daily Buffer Automation Failed:", err?.message || err);
+  const message = err?.message || String(err);
+  if (process.env.GITHUB_ACTIONS === "true") {
+    console.error(`::error::Daily Buffer Automation Failed: ${message}`);
+  }
+  console.error("Daily Buffer Automation Failed:", message);
   process.exit(1);
 });

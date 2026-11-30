@@ -28,12 +28,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Install project dependencies
         run: npm ci || npm install
@@ -76,7 +76,9 @@ jobs:
           }
           mkdir -p "$TMP_DIR/$DATE_ISO"
           cp "$SRC_DIR"/*.jpg "$SRC_DIR"/reel_9x16.mp4 "$SRC_DIR"/daily-metadata.json "$TMP_DIR/$DATE_ISO/"
-          [ -f "$PWD/daily-media/automation-state.json" ] && cp "$PWD/daily-media/automation-state.json" "$TMP_DIR/automation-state.json"
+          if [ -f "$PWD/daily-media/automation-state.json" ]; then
+            cp "$PWD/daily-media/automation-state.json" "$TMP_DIR/automation-state.json"
+          fi
           git -C "$TMP_DIR" config user.name "ArchPlan Automation"
           git -C "$TMP_DIR" config user.email "automation@users.noreply.github.com"
           git -C "$TMP_DIR" add "$DATE_ISO" automation-state.json || true
@@ -116,8 +118,12 @@ jobs:
         run: |
           TMP_DIR=$(mktemp -d)
           if git clone --depth 1 --branch media-assets "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" "$TMP_DIR" 2>/dev/null; then
-            [ -f "$PWD/daily-media/automation-state.json" ] && cp "$PWD/daily-media/automation-state.json" "$TMP_DIR/automation-state.json"
-            [ -f "$PWD/daily-media/health-report.json" ] && cp "$PWD/daily-media/health-report.json" "$TMP_DIR/health-report.json"
+            if [ -f "$PWD/daily-media/automation-state.json" ]; then
+              cp "$PWD/daily-media/automation-state.json" "$TMP_DIR/automation-state.json"
+            fi
+            if [ -f "$PWD/daily-media/health-report.json" ]; then
+              cp "$PWD/daily-media/health-report.json" "$TMP_DIR/health-report.json"
+            fi
             git -C "$TMP_DIR" config user.name "ArchPlan Automation"
             git -C "$TMP_DIR" config user.email "automation@users.noreply.github.com"
             git -C "$TMP_DIR" add automation-state.json health-report.json || true
@@ -128,7 +134,7 @@ jobs:
 
       - name: Upload daily automation health report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: daily-marathi-health-report
           path: |
