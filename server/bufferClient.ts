@@ -184,6 +184,7 @@ export async function publishInstagramSinglePost(params: {
       text: params.text,
       schedulingType: "automatic",
       mode: params.mode ?? "addToQueue",
+      needsApproval: false,
       assets: [
         {
           image: {
@@ -195,14 +196,19 @@ export async function publishInstagramSinglePost(params: {
       metadata: {
         instagram: {
           type: "post",
+          shouldShareToFeed: true,
         },
       },
     },
   });
 
   const result = data.createPost;
-  if (result?.__typename === "MutationError" || result?.message) {
-    throw new Error(`Buffer Single Post error: ${result.message || "Unknown error"}`);
+  if (result?.__typename === "MutationError" || result?.message || !result?.post?.id) {
+    throw new Error(
+      `Buffer Single Post error (${result?.__typename || "Unknown"}): ${
+        result?.message || JSON.stringify(result)
+      }`
+    );
   }
   return result.post;
 }
@@ -237,18 +243,29 @@ export async function publishInstagramCarousel(params: {
       text: params.text,
       schedulingType: "automatic",
       mode: params.mode ?? "addToQueue",
+      needsApproval: false,
       assets: params.slides.map((s) => ({
         image: {
           url: s.imageUrl,
           metadata: { altText: s.altText },
         },
       })),
+      metadata: {
+        instagram: {
+          type: "carousel",
+          shouldShareToFeed: true,
+        },
+      },
     },
   });
 
   const result = data.createPost;
-  if (result?.__typename === "MutationError" || result?.message) {
-    throw new Error(`Buffer Carousel error: ${result.message || "Unknown error"}`);
+  if (result?.__typename === "MutationError" || result?.message || !result?.post?.id) {
+    throw new Error(
+      `Buffer Carousel error (${result?.__typename || "Unknown"}): ${
+        result?.message || JSON.stringify(result)
+      }`
+    );
   }
   return result.post;
 }
@@ -283,6 +300,7 @@ export async function publishInstagramReel(params: {
       text: params.text,
       schedulingType: "automatic",
       mode: params.mode ?? "addToQueue",
+      needsApproval: false,
       assets: [
         {
           video: {
@@ -296,14 +314,81 @@ export async function publishInstagramReel(params: {
       metadata: {
         instagram: {
           type: "reel",
+          shouldShareToFeed: true,
         },
       },
     },
   });
 
   const result = data.createPost;
-  if (result?.__typename === "MutationError" || result?.message) {
-    throw new Error(`Buffer Reel error: ${result.message || "Unknown error"}`);
+  if (result?.__typename === "MutationError" || result?.message || !result?.post?.id) {
+    throw new Error(
+      `Buffer Reel error (${result?.__typename || "Unknown"}): ${
+        result?.message || JSON.stringify(result)
+      }`
+    );
   }
   return result.post;
+}
+
+export async function inspectBufferPostSchema(token: string): Promise<Record<string, unknown>> {
+  return bufferGraphql<Record<string, unknown>>(
+    token,
+    `query InspectBufferPostTypes {
+      createPostInput: __type(name: "CreatePostInput") {
+        inputFields {
+          name
+          defaultValue
+          type {
+            name
+            kind
+            ofType {
+              name
+              kind
+              ofType {
+                name
+                kind
+                ofType {
+                  name
+                  kind
+                  inputFields {
+                    name
+                    type { name kind ofType { name kind } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      instagramMeta: __type(name: "InstagramPostMetadataInput") {
+        inputFields {
+          name
+          defaultValue
+          type { name kind ofType { name kind } }
+        }
+      }
+      postTypeEnum: __type(name: "PostType") {
+        enumValues { name }
+      }
+      shareModeEnum: __type(name: "ShareMode") {
+        enumValues { name }
+      }
+      schedulingTypeEnum: __type(name: "SchedulingType") {
+        enumValues { name }
+      }
+      imageMeta: __type(name: "ImageMetadataInput") {
+        inputFields {
+          name
+          type { name kind ofType { name kind } }
+        }
+      }
+      videoMeta: __type(name: "VideoMetadataInput") {
+        inputFields {
+          name
+          type { name kind ofType { name kind } }
+        }
+      }
+    }`
+  );
 }

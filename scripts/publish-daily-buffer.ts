@@ -126,14 +126,23 @@ function isValidMp4File(filePath: string): boolean {
 }
 
 function renderSingleSvgToJpg(svgPath: string, jpgPath: string): void {
+  const hasRsvg = commandExists("rsvg-convert");
   const pngPath = `${jpgPath}.tmp.png`;
   try {
-    execFileSync("rsvg-convert", ["-w", "1080", "-h", "1350", "-o", pngPath, svgPath], {
-      stdio: "inherit",
-    });
-    execFileSync("ffmpeg", ["-y", "-i", pngPath, "-q:v", "2", jpgPath], {
-      stdio: "ignore",
-    });
+    if (hasRsvg) {
+      execFileSync("rsvg-convert", ["-w", "1080", "-h", "1350", "-o", pngPath, svgPath], {
+        stdio: "inherit",
+      });
+      execFileSync("ffmpeg", ["-y", "-i", pngPath, "-q:v", "2", jpgPath], {
+        stdio: "ignore",
+      });
+    } else {
+      execFileSync(
+        "ffmpeg",
+        ["-y", "-i", svgPath, "-vf", "scale=1080:1350", "-q:v", "2", jpgPath],
+        { stdio: "ignore" }
+      );
+    }
   } finally {
     if (fs.existsSync(pngPath)) fs.unlinkSync(pngPath);
   }
@@ -143,12 +152,11 @@ function renderSvgSlidesToJpg(
   outDir: string,
   svgFiles: [string, string, string, string]
 ): [string, string, string, string] {
-  const hasRsvg = commandExists("rsvg-convert");
   const hasFfmpeg = commandExists("ffmpeg");
 
-  if (!hasRsvg || !hasFfmpeg) {
+  if (!hasFfmpeg) {
     throw new Error(
-      `Missing media tools (${!hasRsvg ? "rsvg-convert " : ""}${!hasFfmpeg ? "ffmpeg" : ""}). Install librsvg2-bin and ffmpeg to render Instagram JPEGs and 9:16 MP4 reels.`
+      "Missing ffmpeg tool. Install ffmpeg (and optionally librsvg2-bin) to render Instagram JPEGs and 9:16 MP4 reels."
     );
   }
 

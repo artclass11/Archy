@@ -20,7 +20,7 @@ import {
   generateMarathiSocialPack,
   selectDailyConcept,
 } from "./shared/marathiAutomation";
-import { resolveInstagramChannel } from "./server/bufferClient";
+import { inspectBufferPostSchema, resolveInstagramChannel } from "./server/bufferClient";
 import { createArchPlanMcpServer } from "./mcp/serverFactory";
 import type { PlanRequest, ReelGenerationRequest } from "./src/types/architecture";
 
@@ -93,7 +93,7 @@ async function startServer() {
     });
   });
 
-  app.get("/api/automation/buffer-status", async (_req, res) => {
+  app.get("/api/automation/buffer-status", async (req, res) => {
     const token = process.env.AMORDER?.trim();
     const targetChannel = process.env.BUFFER_CHANNEL_NAME?.trim() || "arcstudio91";
     if (!token) {
@@ -106,10 +106,13 @@ async function startServer() {
     }
     try {
       const channel = await resolveInstagramChannel(token, targetChannel);
+      const schema =
+        req.query.schema === "1" ? await inspectBufferPostSchema(token).catch(() => null) : undefined;
       res.json({
         configured: true,
         targetChannel,
         channel: { id: channel.id, name: channel.name, service: channel.service },
+        ...(schema ? { schema } : {}),
       });
     } catch (err: any) {
       res.status(502).json({

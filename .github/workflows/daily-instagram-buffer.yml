@@ -34,10 +34,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: "npm"
 
       - name: Install project dependencies
-        run: npm ci
+        run: npm ci || npm install
 
       - name: Install free media rendering tools (rsvg-convert + ffmpeg)
         run: |
@@ -82,11 +81,19 @@ jobs:
           git -C "$TMP_DIR" config user.email "automation@users.noreply.github.com"
           git -C "$TMP_DIR" add "$DATE_ISO" automation-state.json || true
           git -C "$TMP_DIR" commit -m "chore(media): daily Marathi architecture assets $DATE_ISO" || echo "No media changes"
+          PUSHED=false
           for attempt in 1 2 3; do
-            git -C "$TMP_DIR" push -u origin media-assets && break
+            if git -C "$TMP_DIR" push -u origin media-assets; then
+              PUSHED=true
+              break
+            fi
             git -C "$TMP_DIR" pull --rebase origin media-assets || true
             sleep 2
           done
+          if [ "$PUSHED" != "true" ]; then
+            echo "::error::Failed to push rendered media to branch media-assets. Enable Settings -> Actions -> General -> Workflow permissions -> Read and write permissions."
+            exit 1
+          fi
 
       - name: Auto-post Marathi Post, Carousel & Reel to @arcstudio91 via Buffer (self-healing retry)
         id: buffer_publish
