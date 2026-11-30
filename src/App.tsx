@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import ArchForm from './components/ArchForm';
 import PlanPreview, { StudioView } from './components/PlanPreview';
 import McpConnectModal from './components/McpConnectModal';
@@ -8,6 +8,8 @@ import {
   generateArchitecturePlan,
   generateFreeArchitecturePlan,
 } from './lib/gemini';
+import { FREE_PROJECT_TEMPLATES, generateFreeOpenSourcePlan } from '../shared/opensourceArch';
+import { renderFreeStudioPlates } from './lib/freeStudioRenderer';
 import { Plug, Instagram } from 'lucide-react';
 
 export default function App() {
@@ -17,6 +19,18 @@ export default function App() {
   const [error, setError] = useState<string>('');
   const [activeView, setActiveView] = useState<StudioView>('3d');
   const [isMcpOpen, setIsMcpOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const initialReq = FREE_PROJECT_TEMPLATES[0].request;
+    const basePlan = generateFreeOpenSourcePlan(initialReq);
+    try {
+      const plates = renderFreeStudioPlates(initialReq);
+      setPlan({ ...basePlan, ...plates });
+    } catch {
+      setPlan(basePlan);
+    }
+    setLastRequest(initialReq);
+  }, []);
 
   const handleGenerate = async (request: PlanRequest) => {
     setIsGenerating(true);

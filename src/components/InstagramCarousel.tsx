@@ -1,8 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { toJpeg } from 'html-to-image';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 import type { ArchitecturePlanResult, PlanRequest } from '../types/architecture';
+import { generateMarathiSocialPack } from '../../shared/marathiAutomation';
 import { Download, Copy, Check, Image as ImageIcon } from 'lucide-react';
 
 interface InstagramCarouselProps {
@@ -24,19 +25,40 @@ export default function InstagramCarousel({ plan, request }: InstagramCarouselPr
   const [isExporting, setIsExporting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [exportError, setExportError] = useState('');
+  const [captionLang, setCaptionLang] = useState<'en' | 'mr'>('mr');
 
   const slide1Ref = useRef<HTMLDivElement>(null);
   const slide2Ref = useRef<HTMLDivElement>(null);
   const slide3Ref = useRef<HTMLDivElement>(null);
   const slide4Ref = useRef<HTMLDivElement>(null);
 
-  const instagramCaption =
+  const englishCaption =
     extractSection(plan.text, /# Instagram Caption/) ||
     'Conceptualizing space, light, and material permanence. #architecture #design #archplan';
 
+  const marathiPack = useMemo(() => {
+    const title = `${request.style} निवास संकल्पना`;
+    return generateMarathiSocialPack(
+      {
+        slug: 'studio-concept',
+        englishTitle: `${request.style} Residence`,
+        marathiTitle: title,
+        marathiLocationTag: `${request.facing} · आधुनिक वास्तुकला`,
+        marathiSummary: request.prompt,
+        marathiDetailStory:
+          'नैसर्गिक प्रकाश, उबदार लाकूड आणि दगडी रचनेतून साकारलेले आधुनिक व पर्यावरणपूरक घर.',
+        request,
+      },
+      plan.projectId
+    );
+  }, [plan.projectId, request]);
+
+  const activeCaption =
+    captionLang === 'mr' ? marathiPack.marathiCarouselCaption : englishCaption;
+
   const handleCopyCaption = async () => {
     try {
-      await navigator.clipboard.writeText(instagramCaption);
+      await navigator.clipboard.writeText(activeCaption);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -68,7 +90,8 @@ export default function InstagramCarousel({ plan, request }: InstagramCarouselPr
       }
 
       zip.file('InDepth_Plan.md', plan.text);
-      zip.file('Instagram_Caption.txt', instagramCaption);
+      zip.file('Instagram_Caption_EN.txt', englishCaption);
+      zip.file('Instagram_Caption_MR.txt', marathiPack.marathiCarouselCaption);
 
       const content = await zip.generateAsync({ type: 'blob' });
       saveAs(content, `ArchPlan_${plan.projectId}_Carousel_Kit.zip`);
@@ -98,7 +121,7 @@ export default function InstagramCarousel({ plan, request }: InstagramCarouselPr
             <span aria-hidden="true">·</span>
             <span>{request.plotSize}</span>
             <span aria-hidden="true">·</span>
-            <span>1080 × 1350 px</span>
+            <span>1080 × 1350 px · @arcstudio91</span>
           </div>
         </div>
 
@@ -157,8 +180,31 @@ export default function InstagramCarousel({ plan, request }: InstagramCarouselPr
       </div>
 
       <div className="border-t border-zinc-800 bg-[#08080a] p-5 shrink-0">
-        <div className="flex items-center justify-between mb-2">
-          <h4 className="text-xs font-semibold text-zinc-300">Instagram Caption & Story</h4>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+          <div className="flex items-center gap-3">
+            <h4 className="text-xs font-semibold text-zinc-300">Instagram Caption & Story</h4>
+            <div className="flex items-center gap-1 p-0.5 bg-zinc-900 border border-zinc-800">
+              <button
+                type="button"
+                onClick={() => setCaptionLang('mr')}
+                className={`px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  captionLang === 'mr' ? 'bg-white text-black font-semibold' : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                मराठी (Marathi)
+              </button>
+              <button
+                type="button"
+                onClick={() => setCaptionLang('en')}
+                className={`px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  captionLang === 'en' ? 'bg-white text-black font-semibold' : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                English
+              </button>
+            </div>
+          </div>
+
           <button
             type="button"
             onClick={handleCopyCaption}
@@ -169,7 +215,7 @@ export default function InstagramCarousel({ plan, request }: InstagramCarouselPr
           </button>
         </div>
         <p className="text-sm text-zinc-300 leading-relaxed whitespace-pre-wrap max-h-28 overflow-y-auto">
-          {instagramCaption}
+          {activeCaption}
         </p>
       </div>
     </div>

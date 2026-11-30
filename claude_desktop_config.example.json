@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "archplan-monolith": {
+      "command": "npx",
+      "args": ["tsx", "mcp/server.ts"]
+    }
+  }
+}

@@ -9,7 +9,18 @@ import {
   generateArchitecturePlan,
   generateArchitectureReel,
 } from "./server/gemini";
-import { generateFreeOpenSourcePlan } from "./shared/opensourceArch";
+import {
+  generateBlenderPythonScript,
+  generateFreeCadScript,
+  generateFreeOpenSourcePlan,
+  generateUnrealEngine5Script,
+  generateWavefrontObj,
+} from "./shared/opensourceArch";
+import {
+  generateMarathiSocialPack,
+  selectDailyConcept,
+} from "./shared/marathiAutomation";
+import { resolveInstagramChannel } from "./server/bufferClient";
 import { createArchPlanMcpServer } from "./mcp/serverFactory";
 import type { PlanRequest, ReelGenerationRequest } from "./src/types/architecture";
 
@@ -64,6 +75,49 @@ async function startServer() {
 
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok", mcpEndpoint: "/mcp" });
+  });
+
+  app.get("/api/automation/marathi-preview", (_req, res) => {
+    const today = new Date();
+    const concept = selectDailyConcept(today, 0);
+    const plan = generateFreeOpenSourcePlan(concept.request);
+    const pack = generateMarathiSocialPack(concept, plan.projectId, today);
+    res.json({
+      projectId: pack.projectId,
+      dateIso: pack.dateIso,
+      marathiTitle: pack.marathiTitle,
+      marathiPostCaption: pack.marathiPostCaption,
+      marathiCarouselCaption: pack.marathiCarouselCaption,
+      marathiReelCaption: pack.marathiReelCaption,
+      channelHandle: process.env.BUFFER_CHANNEL_NAME?.trim() || "arcstudio91",
+    });
+  });
+
+  app.get("/api/automation/buffer-status", async (_req, res) => {
+    const token = process.env.AMORDER?.trim();
+    const targetChannel = process.env.BUFFER_CHANNEL_NAME?.trim() || "arcstudio91";
+    if (!token) {
+      res.json({
+        configured: false,
+        targetChannel,
+        message: "Buffer AMORDER token is not configured in server secrets.",
+      });
+      return;
+    }
+    try {
+      const channel = await resolveInstagramChannel(token, targetChannel);
+      res.json({
+        configured: true,
+        targetChannel,
+        channel: { id: channel.id, name: channel.name, service: channel.service },
+      });
+    } catch (err: any) {
+      res.status(502).json({
+        configured: true,
+        targetChannel,
+        error: err?.message || "Failed to query connected Buffer channel.",
+      });
+    }
   });
 
   // Live Streamable HTTP MCP Endpoint (ChatGPT, Claude, Cursor, MCP Inspector)
@@ -215,13 +269,24 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+async function buildDailyProjectPlan(req: PlanRequest): Promise<Awaited<ReturnType<typeof generateArchitecturePlan>>> {
+  if ((process.env.GEMINI_API_KEY || process.env.ARCHY)?.trim()) {
+    try {
+      return await generateArchitecturePlan(req);
+    } catch (err) {
+      console.warn("Gemini daily generation unavailable, using free open-source engine:", (err as Error)?.message);
+    }
+  }
+  return generateFreeOpenSourcePlan(req);
+}
+
 async function sendDailyArchitectureEmail() {
   console.log("Generating daily architecture packages...");
 
   const req1: PlanRequest = {
     prompt: "Biophilic tropical courtyard pavilion with cantilevered timber eaves, reflection pond, and cross-ventilated living volumes.",
     plotSize: "1000 sqm",
-    facing: "North",
+    facing: "North Facing",
     style: "Tropical Modernism",
     bedrooms: "4 BHK",
     budget: "Premium (Luxury Finishes & Amenities)",
@@ -230,7 +295,7 @@ async function sendDailyArchitectureEmail() {
   const req2: PlanRequest = {
     prompt: "Monolithic board-formed concrete gallery residence with double-height clerestory daylighting and interior Zen rock garden.",
     plotSize: "500 sqm",
-    facing: "East",
+    facing: "East Facing",
     style: "Modern Minimalist",
     bedrooms: "3 BHK",
     budget: "Premium (Luxury Finishes & Amenities)",
@@ -238,30 +303,41 @@ async function sendDailyArchitectureEmail() {
   };
 
   const [plan1, plan2] = await Promise.all([
-    generateArchitecturePlan(req1),
-    generateArchitecturePlan(req2),
+    buildDailyProjectPlan(req1),
+    buildDailyProjectPlan(req2),
   ]);
 
   const JSZip = (await import("jszip")).default;
 
-  const createZip = async (plan: Awaited<ReturnType<typeof generateArchitecturePlan>>) => {
+  const createZip = async (
+    plan: Awaited<ReturnType<typeof generateArchitecturePlan>>,
+    req: PlanRequest
+  ) => {
     const zip = new JSZip();
     if (plan.heroImage) zip.file("01_Exterior_Hero.jpg", plan.heroImage.split(",")[1], { base64: true });
     if (plan.interiorImage) zip.file("02_Interior.jpg", plan.interiorImage.split(",")[1], { base64: true });
     if (plan.detailImage) zip.file("03_Material_Detail.jpg", plan.detailImage.split(",")[1], { base64: true });
     if (plan.wideShotImage) zip.file("04_Wide_Shot.jpg", plan.wideShotImage.split(",")[1], { base64: true });
     zip.file("InDepth_Architecture_Plan.md", plan.text);
+    const captionMatch = plan.text.match(/# Instagram Caption\s*([\s\S]*)$/i);
+    if (captionMatch?.[1]) {
+      zip.file("Instagram_Caption.txt", captionMatch[1].trim());
+    }
+    zip.file("archplan_blender.py", generateBlenderPythonScript(req, plan.projectId));
+    zip.file("archplan_ue5.py", generateUnrealEngine5Script(req, plan.projectId));
+    zip.file("archplan_freecad.py", generateFreeCadScript(req, plan.projectId));
+    zip.file("archplan_model.obj", generateWavefrontObj(req));
     return await zip.generateAsync({ type: "nodebuffer" });
   };
 
-  const [buffer1, buffer2] = await Promise.all([createZip(plan1), createZip(plan2)]);
+  const [buffer1, buffer2] = await Promise.all([createZip(plan1, req1), createZip(plan2, req2)]);
   const today = new Date().toISOString().split("T")[0];
 
   const mailOptions = {
     from: process.env.EMAIL_USER,
     to: "artclassstudio11@gmail.com",
     subject: "Daily ArchPlan Delivery: 2 New World Architecture Concepts",
-    text: "Your daily delivery of globally trending, unique architecture concepts is attached.\n\nContact & Studio Updates: https://www.instagram.com/amormagics/\n\nArchPlan Monolith",
+    text: "Your daily delivery of globally trending, unique architecture concepts (plans, Instagram captions, Blender 4.x, Unreal Engine 5, FreeCAD, and OBJ files) is attached.\n\nContact & Studio Updates: https://www.instagram.com/amormagics/\n\nArchPlan Monolith",
     attachments: [
       {
         filename: `ArchPlan_Daily_1_${today}.zip`,

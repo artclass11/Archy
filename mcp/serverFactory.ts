@@ -23,6 +23,7 @@ export function createArchPlanMcpServer(): McpServer {
       title: "Generate Free Architecture Plan",
       description:
         "Creates an in-depth architectural plan, spatial area schedule, structural envelope, 9:16 reel storyboard, and Instagram caption using the free parametric engine (zero API cost).",
+      annotations: { readOnlyHint: true, openWorldHint: false },
       inputSchema: {
         prompt: z.string().describe("Architectural vision, site context, and spatial brief"),
         plotSize: z.string().default("40x60 ft (2,400 sq.ft)").describe("Plot dimensions or area"),
@@ -64,6 +65,7 @@ export function createArchPlanMcpServer(): McpServer {
       title: "Export Blender, Unreal Engine 5, FreeCAD & OBJ 3D Scripts",
       description:
         "Generates ready-to-run Blender 4.x Python (Cycles PBR + 9:16 camera reel), Unreal Engine 5 Python (Lumen + CineCamera), FreeCAD BIM macro, and Wavefront .obj 3D mesh for any architectural brief.",
+      annotations: { readOnlyHint: true, openWorldHint: false },
       inputSchema: {
         prompt: z.string().describe("Architectural concept brief"),
         plotSize: z.string().default("40x60 ft (2,400 sq.ft)"),
@@ -129,6 +131,7 @@ export function createArchPlanMcpServer(): McpServer {
       title: "Create Full Working Architectural Project Package",
       description:
         "Generates a complete working architectural project package containing the full architectural dossier, Blender 4.x scene script, Unreal Engine 5 Lumen script, FreeCAD BIM macro, and Wavefront .obj 3D mesh in one response.",
+      annotations: { readOnlyHint: true, openWorldHint: false },
       inputSchema: {
         prompt: z.string().describe("Project brief and architectural concept"),
         plotSize: z.string().default("50x80 ft (4,000 sq.ft)"),
@@ -179,6 +182,7 @@ export function createArchPlanMcpServer(): McpServer {
       title: "Generate Gemini-Grounded Architecture Plan",
       description:
         "Uses server-side Gemini AI with Google Search grounding to craft a bespoke architectural dossier (requires GEMINI_API_KEY configured on the server).",
+      annotations: { readOnlyHint: true, openWorldHint: true },
       inputSchema: {
         prompt: z.string(),
         plotSize: z.string().default("40x60 ft"),
@@ -208,6 +212,7 @@ export function createArchPlanMcpServer(): McpServer {
       title: "List Architecture Starter Templates",
       description:
         "Returns curated residential templates compatible with Blender, Unreal Engine 5, FreeCAD, and Three.js.",
+      annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () => {
       return {

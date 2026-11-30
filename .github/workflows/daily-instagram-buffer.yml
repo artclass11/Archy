@@ -1,0 +1,74 @@
+name: Daily Marathi Instagram Automation (Buffer)
+
+on:
+  schedule:
+    # Runs daily at 09:00 AM IST (03:30 UTC) with zero human intervention
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+    inputs:
+      buffer_mode:
+        description: "Buffer publish mode"
+        required: true
+        default: "addToQueue"
+        type: choice
+        options:
+          - addToQueue
+          - shareNow
+
+permissions:
+  contents: write
+
+jobs:
+  daily-instagram-publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Install free media rendering tools (rsvg-convert + ffmpeg)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin ffmpeg
+
+      - name: Generate daily Marathi architecture project, 4 slides & 9:16 MP4 reel
+        env:
+          ARCHY: ${{ secrets.ARCHY }}
+          GEMINI_API_KEY: ${{ secrets.ARCHY }}
+        run: npx tsx scripts/publish-daily-buffer.ts --prepare-media-only
+
+      - name: Publish rendered daily assets to public media-assets branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          DATE_ISO=$(date -u +%F)
+          SRC_DIR="$PWD/daily-media/$DATE_ISO"
+          TMP_DIR=$(mktemp -d)
+          git clone --depth 1 --branch media-assets "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" "$TMP_DIR" 2>/dev/null || {
+            git init "$TMP_DIR"
+            git -C "$TMP_DIR" checkout -b media-assets
+            git -C "$TMP_DIR" remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          }
+          mkdir -p "$TMP_DIR/$DATE_ISO"
+          cp "$SRC_DIR"/*.jpg "$SRC_DIR"/reel_9x16.mp4 "$SRC_DIR"/daily-metadata.json "$TMP_DIR/$DATE_ISO/"
+          git -C "$TMP_DIR" config user.name "ArchPlan Automation"
+          git -C "$TMP_DIR" config user.email "automation@users.noreply.github.com"
+          git -C "$TMP_DIR" add "$DATE_ISO"
+          git -C "$TMP_DIR" commit -m "chore(media): daily Marathi architecture assets $DATE_ISO" || echo "No media changes"
+          git -C "$TMP_DIR" push -u origin media-assets
+
+      - name: Auto-post Marathi Post, Carousel & Reel to @arcstudio91 via Buffer
+        env:
+          AMORDER: ${{ secrets.AMORDER }}
+          BUFFER_CHANNEL_NAME: "arcstudio91"
+          BUFFER_MODE: ${{ github.event.inputs.buffer_mode || 'addToQueue' }}
+        run: npx tsx scripts/publish-daily-buffer.ts --publish

@@ -307,6 +307,30 @@ export default function McpConnectModal({ isOpen, onClose }: McpConnectModalProp
               <div className="p-3 bg-black border border-zinc-800 text-xs font-mono text-[#D4A853] break-all">
                 {mcpHttpUrl}
               </div>
+              <div className="pt-1 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] text-zinc-500">
+                    Running locally? Expose public HTTPS for ChatGPT Connectors free:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCopy('npx cloudflared tunnel --url http://localhost:3000', 'tunnel-cmd')
+                    }
+                    className="text-[11px] text-zinc-300 hover:text-white flex items-center gap-1"
+                  >
+                    {copiedKey === 'tunnel-cmd' ? (
+                      <Check className="w-3 h-3 text-[#D4A853]" />
+                    ) : (
+                      <Copy className="w-3 h-3" />
+                    )}
+                    {copiedKey === 'tunnel-cmd' ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+                <div className="p-2.5 bg-black border border-zinc-800 text-[11px] font-mono text-zinc-300 overflow-x-auto">
+                  npx cloudflared tunnel --url http://localhost:3000
+                </div>
+              </div>
             </div>
 
             <div className="border border-zinc-800 bg-[#08080a] p-5 space-y-3">

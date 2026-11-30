@@ -1,0 +1,11 @@
+services:
+  archplan-studio:
+    build: .
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped

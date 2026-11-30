@@ -468,6 +468,28 @@ export default function Studio3DEngine({ plan, request }: Studio3DEngineProps) {
     zip.file(exportsMap.freecad.filename, exportsMap.freecad.code);
     zip.file(exportsMap.obj.filename, exportsMap.obj.code);
     zip.file('InDepth_Architecture_Plan.md', plan.text);
+    zip.file(
+      'README_LOCAL_STUDIO.txt',
+      [
+        `ArchPlan Monolith — Free Open-Source 3D Studio Kit (${plan.projectId})`,
+        `Style: ${request.style} | Plot: ${request.plotSize} | Orientation: ${request.facing}`,
+        '',
+        '1. BLENDER 4.x (100% Free — Cycles PBR + 9:16 1080x1920 Animated Reel):',
+        '   GUI: Open Blender -> Scripting tab -> Open archplan_blender.py -> Run Script -> Ctrl+F12',
+        '   CLI: blender -b -P archplan_blender.py -a',
+        '',
+        '2. UNREAL ENGINE 5 (100% Free — Lumen GI + CineCameraActor):',
+        '   Enable "Python Editor Script Plugin" -> Tools -> Execute Python Script -> archplan_ue5.py',
+        '',
+        '3. FREECAD BIM (100% Free — Parametric Slabs, Walls, IFC/STEP/DXF):',
+        '   Macro -> Macros -> Create -> Paste archplan_freecad.py -> Execute',
+        '',
+        '4. WAVEFRONT .OBJ (Universal Mesh):',
+        '   Import archplan_model.obj into Blender, Godot, FreeCAD, or MeshLab.',
+        '',
+        'Contact & Studio Updates: https://www.instagram.com/amormagics/',
+      ].join('\n')
+    );
     const content = await zip.generateAsync({ type: 'blob' });
     saveAs(content, `ArchPlan_${plan.projectId}_Blender_UE5_FreeCAD_Kit.zip`);
   };

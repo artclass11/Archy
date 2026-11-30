@@ -1,7 +1,9 @@
 {
-  "name": "react-example",
+  "name": "archplan-monolith",
+  "version": "1.0.0",
+  "description": "Open-source architectural studio for in-depth plans, Blender 4.x / Unreal Engine 5 / FreeCAD scripts, 9:16 project reels, and live MCP servers for ChatGPT & Claude.",
+  "license": "MIT",
   "private": true,
-  "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -10,7 +12,13 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "mcp": "tsx mcp/server.ts"
+    "mcp": "tsx mcp/server.ts",
+    "setup": "node scripts/setup.mjs",
+    "generate": "tsx scripts/generate-project.ts",
+    "publish:buffer": "tsx scripts/publish-daily-buffer.ts",
+    "verify:marathi": "tsx scripts/publish-daily-buffer.ts --dry-run",
+    "verify:mcp": "tsx scripts/verify-mcp.ts",
+    "check": "npm run lint && npm run build && npm run verify:mcp && npm run verify:marathi"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

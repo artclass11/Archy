@@ -501,6 +501,18 @@ export default function ProjectReel({ plan, request }: ProjectReelProps) {
               )}
             </div>
           </div>
+
+          <div className="border border-zinc-800 bg-[#0a0a0c] p-6 space-y-2.5">
+            <h4 className="text-xs font-semibold text-white">
+              Free Local 9:16 Render via Blender Cycles
+            </h4>
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Download <span className="font-mono text-zinc-200">archplan_blender.py</span> from the 3D tab and run headless rendering locally for a full 10-second 1080×1920 architectural animation at zero cost:
+            </p>
+            <div className="p-3 bg-black border border-zinc-800 text-xs font-mono text-[#D4A853] overflow-x-auto">
+              blender -b -P archplan_blender.py -a
+            </div>
+          </div>
         </div>
       </div>
     </div>

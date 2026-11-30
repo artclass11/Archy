@@ -26,5 +26,11 @@ jobs:
       - name: Type check
         run: npm run lint
 
+      - name: Verify MCP server tools
+        run: npm run verify:mcp
+
+      - name: Verify Marathi daily automation dry-run
+        run: npm run verify:marathi
+
       - name: Build production bundle
         run: npm run build

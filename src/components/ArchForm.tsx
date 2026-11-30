@@ -37,7 +37,7 @@ export default function ArchForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onGenerate(formData);
+    onGenerateFree(formData);
   };
 
   const handleChange = (
@@ -245,18 +245,18 @@ export default function ArchForm({
           disabled={isGenerating}
           className="w-full flex items-center justify-center gap-2 bg-[#FAFAFA] text-[#050505] px-5 py-3 text-xs font-semibold tracking-wide hover:bg-[#D4A853] transition-colors disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
         >
-          <Sparkles className="w-4 h-4" />
-          {isGenerating ? 'Drafting Architecture & Renders...' : 'Generate AI Plan + Renders'}
+          <Box className="w-4 h-4" />
+          Build Free Open-Source Project (Blender / UE5 / Reel)
         </button>
 
         <button
           type="button"
           disabled={isGenerating}
-          onClick={() => onGenerateFree(formData)}
-          className="w-full flex items-center justify-center gap-2 border border-zinc-700 bg-zinc-950 text-zinc-100 px-5 py-2.5 text-xs font-medium hover:bg-zinc-900 hover:border-zinc-500 transition-colors disabled:opacity-60 whitespace-nowrap shrink-0"
+          onClick={() => onGenerate(formData)}
+          className="w-full flex items-center justify-center gap-2 border border-zinc-700 bg-zinc-950 text-zinc-200 px-5 py-2.5 text-xs font-medium hover:bg-zinc-900 hover:border-zinc-500 transition-colors disabled:opacity-60 whitespace-nowrap shrink-0"
         >
-          <Box className="w-3.5 h-3.5 text-[#D4A853]" />
-          Create Free Open-Source 3D Project (Blender / UE5 / No API)
+          <Sparkles className="w-3.5 h-3.5 text-[#D4A853]" />
+          {isGenerating ? 'Drafting AI Architecture & Renders...' : 'Generate with Gemini AI (Optional Key)'}
         </button>
       </div>
     </form>

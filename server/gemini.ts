@@ -8,10 +8,10 @@ import type {
 } from "../src/types/architecture";
 
 function getGeminiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const apiKey = (process.env.GEMINI_API_KEY || process.env.ARCHY)?.trim();
   if (!apiKey) {
     throw new Error(
-      "GEMINI_API_KEY is not configured. Please add it in Settings > Secrets."
+      "GEMINI_API_KEY (or ARCHY) is not configured. Please add it in Settings > Secrets."
     );
   }
   return new GoogleGenAI({

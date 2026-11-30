@@ -5,6 +5,7 @@ import type {
   ReelGenerationResult,
 } from "../types/architecture";
 import { generateFreeOpenSourcePlan } from "../../shared/opensourceArch";
+import { renderFreeStudioPlates } from "./freeStudioRenderer";
 
 export type {
   ArchitecturePlanResult,
@@ -33,6 +34,7 @@ export async function generateArchitecturePlan(
 export async function generateFreeArchitecturePlan(
   request: PlanRequest
 ): Promise<ArchitecturePlanResult> {
+  let baseResult: ArchitecturePlanResult;
   try {
     const response = await fetch("/api/generate-free-plan", {
       method: "POST",
@@ -40,12 +42,26 @@ export async function generateFreeArchitecturePlan(
       body: JSON.stringify(request),
     });
     if (response.ok) {
-      return (await response.json()) as ArchitecturePlanResult;
+      baseResult = (await response.json()) as ArchitecturePlanResult;
+    } else {
+      baseResult = generateFreeOpenSourcePlan(request);
     }
   } catch {
-    // Fallback to identical pure local open-source engine
+    baseResult = generateFreeOpenSourcePlan(request);
   }
-  return generateFreeOpenSourcePlan(request);
+
+  try {
+    const plates = renderFreeStudioPlates(request);
+    return {
+      ...baseResult,
+      heroImage: plates.heroImage,
+      interiorImage: plates.interiorImage,
+      detailImage: plates.detailImage,
+      wideShotImage: plates.wideShotImage,
+    };
+  } catch {
+    return baseResult;
+  }
 }
 
 export async function generateArchitectureReel(
