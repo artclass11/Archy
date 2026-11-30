@@ -1,7 +1,6 @@
 import express from "express";
 import { createServer as createViteServer } from "vite";
 import path from "path";
-import fs from "fs/promises";
 import cron from "node-cron";
 import nodemailer from "nodemailer";
 import "dotenv/config";
@@ -15,21 +14,6 @@ import { createArchPlanMcpServer } from "./mcp/serverFactory";
 import type { PlanRequest, ReelGenerationRequest } from "./src/types/architecture";
 
 const DATA_IMAGE_URL_REGEX = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
-
-const OPENSOURCE_FILE_ALLOWLIST = [
-  "README.md",
-  "LICENSE",
-  "CONTRIBUTING.md",
-  "CODE_OF_CONDUCT.md",
-  ".env.example",
-  ".gitignore",
-  "mcp/server.ts",
-  "mcp/serverFactory.ts",
-  "shared/opensourceArch.ts",
-  ".github/ISSUE_TEMPLATE/bug_report.md",
-  ".github/ISSUE_TEMPLATE/feature_request.md",
-  ".github/PULL_REQUEST_TEMPLATE.md",
-] as const;
 
 function sanitizeRequiredString(value: unknown, field: string, maxLen: number): string {
   if (typeof value !== "string") {
@@ -82,16 +66,49 @@ async function startServer() {
     res.json({ status: "ok", mcpEndpoint: "/mcp" });
   });
 
-  // Streamable HTTP MCP Endpoint for ChatGPT, Claude, Cursor, and MCP clients
-  app.post("/mcp", async (req, res) => {
+  // Live Streamable HTTP MCP Endpoint (ChatGPT, Claude, Cursor, MCP Inspector)
+  app.options("/mcp", (_req, res) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+    res.setHeader(
+      "Access-Control-Allow-Headers",
+      "Content-Type, Accept, Mcp-Session-Id, Last-Event-ID"
+    );
+    res.setHeader("Access-Control-Expose-Headers", "Mcp-Session-Id");
+    res.status(204).end();
+  });
+
+  app.all("/mcp", async (req, res) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Expose-Headers", "Mcp-Session-Id");
+
+    if (req.method === "GET") {
+      res.status(200).json({
+        name: "archplan-monolith-mcp",
+        version: "1.0.0",
+        transport: "streamable-http",
+        status: "ready",
+        endpoint: "/mcp",
+      });
+      return;
+    }
+
+    if (req.method !== "POST" && req.method !== "DELETE") {
+      res.status(405).json({ error: "Method not allowed" });
+      return;
+    }
+
     const server = createArchPlanMcpServer();
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
+      enableJsonResponse: true,
     });
+
     res.on("close", () => {
       transport.close().catch(() => {});
       server.close().catch(() => {});
     });
+
     try {
       await server.connect(transport);
       await transport.handleRequest(req, res, req.body);
@@ -151,28 +168,6 @@ async function startServer() {
     } catch (error: any) {
       const status = Number(error?.statusCode) || 500;
       res.status(status).json({ error: error?.message || "Failed to generate project reel." });
-    }
-  });
-
-  app.get("/api/opensource/kit", async (_req, res) => {
-    try {
-      const rootDir = process.cwd();
-      const files: Array<{ path: string; content: string }> = [];
-
-      for (const relPath of OPENSOURCE_FILE_ALLOWLIST) {
-        const resolved = path.resolve(rootDir, relPath);
-        if (!resolved.startsWith(rootDir + path.sep)) continue;
-        try {
-          const content = await fs.readFile(resolved, "utf-8");
-          files.push({ path: relPath, content });
-        } catch {
-          // Skip missing optional template
-        }
-      }
-
-      res.json({ files });
-    } catch (error: any) {
-      res.status(500).json({ error: error?.message || "Failed to load open-source repository kit." });
     }
   });
 

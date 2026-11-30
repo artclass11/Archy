@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import ArchForm from './components/ArchForm';
 import PlanPreview, { StudioView } from './components/PlanPreview';
-import OpenSourceModal from './components/OpenSourceModal';
+import McpConnectModal from './components/McpConnectModal';
 import {
   PlanRequest,
   ArchitecturePlanResult,
   generateArchitecturePlan,
   generateFreeArchitecturePlan,
 } from './lib/gemini';
-import { GitBranch, Instagram } from 'lucide-react';
+import { Plug, Instagram } from 'lucide-react';
 
 export default function App() {
   const [plan, setPlan] = useState<ArchitecturePlanResult | null>(null);
@@ -16,7 +16,7 @@ export default function App() {
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
   const [activeView, setActiveView] = useState<StudioView>('3d');
-  const [isOssOpen, setIsOssOpen] = useState<boolean>(false);
+  const [isMcpOpen, setIsMcpOpen] = useState<boolean>(false);
 
   const handleGenerate = async (request: PlanRequest) => {
     setIsGenerating(true);
@@ -98,23 +98,16 @@ export default function App() {
           >
             In-Depth PDF
           </button>
-          <button
-            type="button"
-            onClick={() => setIsOssOpen(true)}
-            className="hover:text-white transition-colors whitespace-nowrap shrink-0"
-          >
-            MCP & GitHub
-          </button>
         </nav>
 
         <div className="flex items-center shrink-0">
           <button
             type="button"
-            onClick={() => setIsOssOpen(true)}
+            onClick={() => setIsMcpOpen(true)}
             className="px-4 py-2 text-xs font-semibold text-black bg-white hover:bg-[#D4A853] transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
           >
-            <GitBranch className="w-3.5 h-3.5" />
-            MCP & Open Source
+            <Plug className="w-3.5 h-3.5" />
+            Live MCP
           </button>
         </div>
       </header>
@@ -155,14 +148,12 @@ export default function App() {
         </div>
       </main>
 
-      {/* Quiet Studio Footer with Open-Source License & Contact */}
+      {/* Clean Studio Footer */}
       <footer className="border-t border-zinc-900 px-6 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4 text-xs text-zinc-500 max-w-[1600px] w-full mx-auto">
         <div className="flex items-center gap-2">
           <span>ArchPlan Monolith</span>
           <span aria-hidden="true">·</span>
-          <span>MIT Open Source</span>
-          <span aria-hidden="true">·</span>
-          <span>Blender · Unreal Engine 5 · FreeCAD · MCP</span>
+          <span>Blender · Unreal Engine 5 · FreeCAD · Live MCP</span>
         </div>
         <a
           href="https://www.instagram.com/amormagics/"
@@ -175,7 +166,7 @@ export default function App() {
         </a>
       </footer>
 
-      <OpenSourceModal isOpen={isOssOpen} onClose={() => setIsOssOpen(false)} />
+      <McpConnectModal isOpen={isMcpOpen} onClose={() => setIsMcpOpen(false)} />
     </div>
   );
 }
