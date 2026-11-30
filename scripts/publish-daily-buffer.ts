@@ -22,6 +22,7 @@ import {
   type AutomationState,
   type DailyPublishedRecord,
   type MarathiCopyBundle,
+  type QualityBreakdown,
 } from "../shared/contentSelfImprove";
 import {
   generateArchitecturePlan,
@@ -47,6 +48,7 @@ interface DailyMetadataPayload {
   imageFiles: [string, string, string, string];
   reelFile: string;
   qualityScore: number;
+  qualityBreakdown?: QualityBreakdown;
   healingActions: string[];
 }
 
@@ -182,7 +184,7 @@ function renderReelMp4FromJpgs(
   for (let i = 0; i < jpgNames.length; i++) {
     const segPath = path.join(outDir, `seg_${i}.mp4`);
     const zoomExpr =
-      i % 2 === 0 ? "min(zoom+0.0014,1.15)" : "if(lte(zoom,1.0),1.15,max(1.0,zoom-0.0014))";
+      i % 2 === 0 ? "min(zoom+0.0012,1.12)" : "if(lte(zoom,1.0),1.12,max(1.0,zoom-0.0012))";
     execFileSync(
       "ffmpeg",
       [
@@ -192,9 +194,9 @@ function renderReelMp4FromJpgs(
         "-i",
         path.join(outDir, jpgNames[i]),
         "-vf",
-        `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,zoompan=z='${zoomExpr}':d=90:s=1080x1920:fps=30,format=yuv420p`,
+        `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,zoompan=z='${zoomExpr}':d=105:s=1080x1920:fps=30,eq=contrast=1.06:brightness=-0.015:saturation=0.92,vignette=PI/5,format=yuv420p`,
         "-t",
-        "3",
+        "3.5",
         "-c:v",
         "libx264",
         "-r",
@@ -208,45 +210,86 @@ function renderReelMp4FromJpgs(
     reelSegments.push(segPath);
   }
 
-  const concatListPath = path.join(outDir, "concat.txt");
-  fs.writeFileSync(
-    concatListPath,
-    reelSegments.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join("\n"),
-    "utf8"
-  );
-
   const reelFile = "reel_9x16.mp4";
   const reelOutPath = path.join(outDir, reelFile);
-  // Add silent stereo AAC audio track so Instagram/Buffer Reel ingestion accepts audio+video streams cleanly
-  execFileSync(
-    "ffmpeg",
-    [
-      "-y",
-      "-f",
-      "concat",
-      "-safe",
-      "0",
-      "-i",
+  const concatListPath = path.join(outDir, "concat.txt");
+
+  try {
+    // Smooth architectural dissolve crossfades (0.5s overlap across 4 x 3.5s clips -> 12.5s cinema reel)
+    execFileSync(
+      "ffmpeg",
+      [
+        "-y",
+        "-i",
+        reelSegments[0],
+        "-i",
+        reelSegments[1],
+        "-i",
+        reelSegments[2],
+        "-i",
+        reelSegments[3],
+        "-f",
+        "lavfi",
+        "-i",
+        "anullsrc=channel_layout=stereo:sample_rate=44100",
+        "-filter_complex",
+        "[0:v][1:v]xfade=transition=fade:duration=0.5:offset=3.0[v01];[v01][2:v]xfade=transition=fade:duration=0.5:offset=6.0[v012];[v012][3:v]xfade=transition=fade:duration=0.5:offset=9.0,format=yuv420p[vout]",
+        "-map",
+        "[vout]",
+        "-map",
+        "4:a",
+        "-shortest",
+        "-c:v",
+        "libx264",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "128k",
+        "-pix_fmt",
+        "yuv420p",
+        "-movflags",
+        "+faststart",
+        reelOutPath,
+      ],
+      { stdio: "ignore" }
+    );
+  } catch {
+    // Self-healing fallback to clean concat if crossfade filter fails on older FFmpeg builds
+    fs.writeFileSync(
       concatListPath,
-      "-f",
-      "lavfi",
-      "-i",
-      "anullsrc=channel_layout=stereo:sample_rate=44100",
-      "-shortest",
-      "-c:v",
-      "libx264",
-      "-c:a",
-      "aac",
-      "-b:a",
-      "128k",
-      "-pix_fmt",
-      "yuv420p",
-      "-movflags",
-      "+faststart",
-      reelOutPath,
-    ],
-    { stdio: "ignore" }
-  );
+      reelSegments.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join("\n"),
+      "utf8"
+    );
+    execFileSync(
+      "ffmpeg",
+      [
+        "-y",
+        "-f",
+        "concat",
+        "-safe",
+        "0",
+        "-i",
+        concatListPath,
+        "-f",
+        "lavfi",
+        "-i",
+        "anullsrc=channel_layout=stereo:sample_rate=44100",
+        "-shortest",
+        "-c:v",
+        "libx264",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "128k",
+        "-pix_fmt",
+        "yuv420p",
+        "-movflags",
+        "+faststart",
+        reelOutPath,
+      ],
+      { stdio: "ignore" }
+    );
+  }
 
   for (const tmp of [...reelSegments, concatListPath]) {
     if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
@@ -287,13 +330,20 @@ async function enrichMarathiCopyWithGemini(
   });
 
   const avoidList = recentTitles.length > 0 ? recentTitles.slice(-5).join(" | ") : "None";
+  let lastCritique: string[] = [];
+  let bestAudit: ReturnType<typeof validateAndHealMarathiCopy> | null = null;
 
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
+      const critiqueInstruction =
+        attempt === 2 && lastCritique.length > 0
+          ? `- AUTO-IMPROVEMENT CRITIQUE FROM PASS 1: ${lastCritique.join("; ")}. Refine to achieve 95+/100 minimal editorial Marathi quality.`
+          : "";
+
       const response = await ai.models.generateContent({
         model: "gemini-4-hydrogen",
         contents: `You are a Marathi architectural creative director for Instagram (@arcstudio91 & @amormagics).
-Create fresh, engaging Marathi (Devanagari script) captions for today's architecture project (${projectId}):
+Write calm, minimal, modern, Architectural Digest style Marathi (Devanagari script) captions for project ${projectId}:
 - Title: ${concept.englishTitle}
 - Style: ${concept.request.style}
 - Plot: ${concept.request.plotSize}
@@ -301,13 +351,14 @@ Create fresh, engaging Marathi (Devanagari script) captions for today's architec
 - Features: ${concept.request.features}
 - Brief: ${concept.request.prompt}
 - Avoid repeating these recent post titles/angles: ${avoidList}
-${attempt === 2 ? "- IMPORTANT: Previous draft lacked sufficient Marathi Devanagari prose. Write natural, vivid Marathi architectural storytelling." : ""}
+- Keep tone serene, minimal, poetic, zero emoji spam (max 2 emojis total), crisp spacing, and intact Marathi hashtags (e.g. #मराठीवास्तुकला #आर्किटेक्चर).
+${critiqueInstruction}
 
 Return valid JSON with exact keys:
-- "marathiTitle": poetic architectural title in Marathi
-- "marathiPostCaption": rich Marathi single-post caption mentioning @arcstudio91, @amormagics, and 8–10 Marathi+English architecture hashtags
-- "marathiCarouselCaption": 4-slide walkthrough explanation in Marathi (Slide 1 Exterior, Slide 2 Interior, Slide 3 Material Detail, Slide 4 Site Wide) + @arcstudio91 & @amormagics + hashtags
-- "marathiReelCaption": short punchy Marathi Reel hook + details + @arcstudio91 & @amormagics + #ArchitectureReels #MarathiReels`,
+- "marathiTitle": concise poetic minimal architectural title in Marathi
+- "marathiPostCaption": minimal editorial Marathi single-post caption with plot/orientation, tactile craft, @arcstudio91 · @amormagics, and 8 intact Marathi+English hashtags
+- "marathiCarouselCaption": clean 01/02/03/04 slide walkthrough in Marathi (01 Exterior, 02 Interior Pavilion, 03 Material Tectonics, 04 Site Horizon) + @arcstudio91 · @amormagics + hashtags
+- "marathiReelCaption": short cinematic Marathi Reel hook + details + @arcstudio91 · @amormagics + #ArchitectureReels #MarathiReels`,
         config: {
           thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
           responseMimeType: "application/json",
@@ -323,20 +374,30 @@ Return valid JSON with exact keys:
       };
 
       const audit = validateAndHealMarathiCopy(candidate, fallback);
-      if (audit.qualityScore >= 85 || attempt === 2) {
-        healingActions.push(...audit.improvementsApplied);
-        console.log(`[OK] AI Marathi copy verified (quality score ${audit.qualityScore}/100)`);
-        return audit.healedCopy;
+      if (!bestAudit || audit.qualityScore >= bestAudit.qualityScore) {
+        bestAudit = audit;
       }
-      healingActions.push("Retried AI Marathi generation to improve Devanagari narrative depth");
+
+      if (audit.qualityScore >= 90 || attempt === 2) {
+        healingActions.push(...bestAudit.improvementsApplied);
+        console.log(
+          `[OK] AI Marathi copy rated ${bestAudit.qualityScore}/100 (breakdown: ${JSON.stringify(bestAudit.breakdown)})`
+        );
+        return bestAudit.healedCopy;
+      }
+
+      lastCritique = audit.critiqueNotes;
+      healingActions.push(
+        `Auto-improved Marathi copy after pass 1 (${audit.qualityScore}/100 -> targeting 90+)`
+      );
     } catch (err: any) {
       if (attempt === 2) {
-        healingActions.push(`Self-healed Marathi copy to built-in template (${err?.message || "API error"})`);
-        console.warn("[WARN] Marathi AI copy unavailable, self-healed to built-in Marathi pack");
+        healingActions.push(`Self-healed Marathi copy to minimal template (${err?.message || "API error"})`);
+        console.warn("[WARN] Marathi AI copy unavailable, self-healed to minimal Marathi template");
       }
     }
   }
-  return fallback;
+  return bestAudit ? bestAudit.healedCopy : fallback;
 }
 
 function saveNormalizedImageFromDataUrl(dataUrl: string, targetJpgPath: string): boolean {
@@ -588,6 +649,7 @@ async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
     imageFiles,
     reelFile,
     qualityScore: finalAudit.qualityScore,
+    qualityBreakdown: finalAudit.breakdown,
     healingActions: dedupedHealing,
   };
 
@@ -620,6 +682,7 @@ async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
       projectId: activePlan.projectId,
       marathiTitle: activeCopy.marathiTitle,
       qualityScore: finalAudit.qualityScore,
+      qualityBreakdown: finalAudit.breakdown,
       healingActions: dedupedHealing,
       updatedAt: new Date().toISOString(),
     };
@@ -627,7 +690,7 @@ async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
   }
 
   console.log(
-    `[OK] Prepared Marathi Daily Project ${activePlan.projectId} (${dateIso}, slug: ${concept.slug}, quality: ${finalAudit.qualityScore}/100)`
+    `[OK] Prepared Marathi Daily Project ${activePlan.projectId} (${dateIso}, slug: ${concept.slug}, quality: ${finalAudit.qualityScore}/100, breakdown: ${JSON.stringify(finalAudit.breakdown)})`
   );
   return metadata;
 }

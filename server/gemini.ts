@@ -155,12 +155,12 @@ Write a concise, evocative narrative connecting the building's signature tactile
 Write a ready-to-post Instagram caption incorporating the architectural story, key design highlights, and 8–10 curated architectural hashtags.
 `;
 
-  const baseImagePrompt = `Ultra-realistic architectural photography of a real built ${request.style} residence (${request.bedrooms}) inspired by: "${conceptPrompt}". Sub-style: ${selectedSubStyle}. Materials: ${selectedMaterial}. Setting: ${selectedEnv}. Lighting: ${selectedLighting}. Key features: ${request.features}. Shot on medium-format tilt-shift architectural lens, natural textures, authentic shadows, editorial Architectural Digest photography. Reference seed ${projectId}.`;
+  const baseImagePrompt = `Minimalist modern architectural photography, cinema-grade realism, inspired by Tadao Ando and Peter Zumthor stillness. Real built ${request.style} residence (${request.bedrooms}): "${conceptPrompt}". Sub-style: ${selectedSubStyle}. Materials: ${selectedMaterial}. Setting: ${selectedEnv}. Lighting: ${selectedLighting}. Key features: ${request.features}. Shot on 35mm anamorphic architectural tilt-shift lens, natural film grain, subtle atmospheric mist, wet honed basalt reflections, soft 2700K interior bounce light, muted editorial color palette, zero clutter, zero text overlays, Architectural Digest editorial quality. Seed ${projectId}.`;
 
-  const heroImagePrompt = `${baseImagePrompt} Exterior three-quarter architectural hero shot showing full facade massing, cantilevers, glazing, and entrance threshold.`;
-  const interiorImagePrompt = `${baseImagePrompt} Interior architectural photograph of the primary living pavilion, floor-to-ceiling glazing, bespoke furniture, natural light casting crisp shadows across interior stone and timber.`;
-  const detailImagePrompt = `${baseImagePrompt} Close-up architectural tectonic detail photograph highlighting material joinery, textured concrete or stone grain, timber louvers, and grazing sunlight.`;
-  const wideShotImagePrompt = `${baseImagePrompt} Dramatic wide-angle environmental architectural photograph showing the entire residence integrated into its surrounding landscape and sky.`;
+  const heroImagePrompt = `${baseImagePrompt} Exterior three-quarter architectural hero frame at quiet blue-hour dusk showing cantilevered monolithic planes, slender black mullions, warm interior glow, and calm mirror reflection pool.`;
+  const interiorImagePrompt = `${baseImagePrompt} Minimalist double-height living pavilion interior frame, floor-to-ceiling frameless glazing looking onto mist, travertine floor, low-profile linen seating, raking sunlight and soft shadows.`;
+  const detailImagePrompt = `${baseImagePrompt} Close-up architectural tectonic detail frame highlighting board-formed concrete grain, hairline blackened-steel shadow reveal, Burma teak louvers, and warm grazing sunlight.`;
+  const wideShotImagePrompt = `${baseImagePrompt} Expansive wide-angle environmental cinema frame at dusk showing the minimal pavilion quietly anchored into the surrounding terrain and horizon.`;
 
   try {
     const textPromise = ai.models.generateContent({
@@ -174,18 +174,21 @@ Write a ready-to-post Instagram caption incorporating the architectural story, k
 
     const imageErrors: string[] = [];
     const generateSafeImage = async (prompt: string, label: string) => {
-      try {
-        const res = await ai.models.generateContent({
-          model: "gemini-3.1-flash-lite-image",
-          contents: prompt,
-          config: { imageConfig: { aspectRatio: "3:4" } },
-        });
-        return extractImageFromResponse(res);
-      } catch (err: any) {
-        console.error(`${label} image generation failed:`, err?.message || err);
-        imageErrors.push(err?.message || `${label} failed`);
-        return null;
+      for (const imgModel of ["gemini-nano-banana-2.1", "gemini-3.1-flash-lite-image"]) {
+        try {
+          const res = await ai.models.generateContent({
+            model: imgModel,
+            contents: prompt,
+            config: { imageConfig: { aspectRatio: "3:4" } },
+          });
+          const extracted = extractImageFromResponse(res);
+          if (extracted) return extracted;
+        } catch (err: any) {
+          console.error(`${label} (${imgModel}) image generation failed:`, err?.message || err);
+          imageErrors.push(err?.message || `${label} failed`);
+        }
       }
+      return null;
     };
 
     const [textResponse, heroImage, interiorImage, detailImage, wideShotImage] =
@@ -264,7 +267,7 @@ export async function generateArchitectureReel(
     }
   }
 
-  const reelPrompt = `Create a photorealistic, continuous 9:16 vertical architectural walkthrough reel showcasing a real ${request.style} residence on a ${request.plotSize} site. Vision: ${request.prompt}. Smooth stabilized Steadicam glide moving from the exterior facade approach through floor-to-ceiling glass into the double-height living room, capturing natural sunlight shifting across raw stone, warm timber, foliage swaying gently, and reflections in water. Cinema-grade architectural film, natural physics, zero text overlays, zero distortion.`;
+  const reelPrompt = `Create a photorealistic, minimal modern 9:16 vertical architectural cinema reel showcasing a quiet ${request.style} residence on a ${request.plotSize} site. Vision: ${request.prompt}. Slow stabilized Steadicam glide from misty blue-hour exterior across reflecting water through floor-to-ceiling low-iron glass into the serene living pavilion, subtle 2700K interior bounce light, natural micro-grain, 35mm cinema lens realism, muted architectural color grading, zero text overlays, zero distortion.`;
 
   inputParts.push({
     type: "text",
