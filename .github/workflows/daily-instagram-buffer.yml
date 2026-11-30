@@ -50,7 +50,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          DATE_ISO=$(date -u +%F)
+          DATE_ISO=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("daily-media/latest.json","utf8")).dateIso)')
           SRC_DIR="$PWD/daily-media/$DATE_ISO"
           TMP_DIR=$(mktemp -d)
           git clone --depth 1 --branch media-assets "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" "$TMP_DIR" 2>/dev/null || {

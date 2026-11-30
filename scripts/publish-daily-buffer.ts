@@ -532,8 +532,10 @@ async function main() {
   }
 
   if (MODE_PUBLISH) {
-    const metadata: DailyMetadataPayload = fs.existsSync(latestPath)
-      ? JSON.parse(fs.readFileSync(latestPath, "utf8"))
+    const fallbackLatest = path.resolve(process.cwd(), "daily-media", "latest.json");
+    const metadataPath = fs.existsSync(latestPath) ? latestPath : fallbackLatest;
+    const metadata: DailyMetadataPayload = fs.existsSync(metadataPath)
+      ? JSON.parse(fs.readFileSync(metadataPath, "utf8"))
       : await prepareDailyAssets(today);
     await publishToBuffer(metadata);
     return;
