@@ -3,28 +3,28 @@
     "cantilevered-hill-glass-studio"
   ],
   "recentTitles": [
-    "डोंगरउतारावरील काच व स्टील पॅव्हेलियन"
+    "डोंगरउतारावरील काच व स्टील पॅव्हेलियन",
+    "पाषाणावर तरंगणारे पारदर्शक शिल्प"
   ],
   "publishedDates": {
     "2026-11-30": {
       "dateIso": "2026-11-30",
       "slug": "cantilevered-hill-glass-studio",
-      "projectId": "OS-86817",
-      "marathiTitle": "डोंगरउतारावरील काच व स्टील पॅव्हेलियन",
+      "projectId": "OS-42857",
+      "marathiTitle": "पाषाणावर तरंगणारे पारदर्शक शिल्प",
       "qualityScore": 100,
       "healingActions": [
-        "Self-healed Marathi copy to built-in template ({\"error\":{\"code\":503,\"message\":\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\"status\":\"UNAVAILABLE\"}})",
-        "Self-healed architecture plan to free parametric engine (Quota exceeded or billing-enabled API key required for this model. Select a paid key in Settings > Secrets.)",
         "Normalized hashtags in Single Post",
         "Normalized hashtags in 4-Slide Carousel",
         "Normalized hashtags in 9:16 Reel",
+        "Self-healed architecture plan to free parametric engine (Quota exceeded or billing-enabled API key required for this model. Select a paid key in Settings > Secrets.)",
         "Self-healed 9:16 Reel to local FFmpeg Ken Burns MP4 (404 Model 'gemini-omni-1.2-flash' not found. If this model or capability is only available in v1beta, set the API version to 'v1beta' (see https://ai.google.dev/gemini-api/docs/api-versions). Please verify the model name against the supported list: https://ai.google.dev/gemini-api/docs/models)"
       ],
-      "updatedAt": "2026-11-30T06:39:25.216Z",
+      "updatedAt": "2026-11-30T06:45:16.403Z",
       "singlePostId": "6b0d1a133e3c74012223a5cc",
       "reelId": "6b0d1a143e3c74012223a601"
     }
   },
-  "totalRuns": 1,
+  "totalRuns": 2,
   "lastError": "Carousel: Buffer Carousel error (InvalidInputError): Invalid post: Instagram does not support the 'carousel' post type. Valid types are post, story, or reel."
 }
