@@ -20,9 +20,11 @@
         "Normalized hashtags in 9:16 Reel",
         "Self-healed 9:16 Reel to local FFmpeg Ken Burns MP4 (404 Model 'gemini-omni-1.2-flash' not found. If this model or capability is only available in v1beta, set the API version to 'v1beta' (see https://ai.google.dev/gemini-api/docs/api-versions). Please verify the model name against the supported list: https://ai.google.dev/gemini-api/docs/models)"
       ],
-      "updatedAt": "2026-11-30T06:39:13.162Z"
+      "updatedAt": "2026-11-30T06:39:25.216Z",
+      "singlePostId": "6b0d1a133e3c74012223a5cc",
+      "reelId": "6b0d1a143e3c74012223a601"
     }
   },
   "totalRuns": 1,
-  "lastError": null
+  "lastError": "Carousel: Buffer Carousel error (InvalidInputError): Invalid post: Instagram does not support the 'carousel' post type. Valid types are post, story, or reel."
 }
