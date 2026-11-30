@@ -115,7 +115,7 @@ export async function listConnectedInstagramChannels(token: string): Promise<Buf
   for (const org of organizations) {
     const channelData = await bufferGraphql<{ channels?: BufferChannel[] }>(
       token,
-      `query GetChannels($orgId: ID!) {
+      `query GetChannels($orgId: OrganizationId!) {
         channels(input: { organizationId: $orgId }) {
           id
           name
