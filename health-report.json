@@ -1,6 +1,6 @@
 {
   "dateIso": "2026-11-30",
-  "projectId": "OS-27193",
+  "projectId": "OS-76200",
   "slug": "cantilevered-hill-glass-studio",
   "channel": "arcstudio91",
   "qualityScore": 100,
@@ -13,11 +13,9 @@
   ],
   "published": {
     "singlePostId": "6b0d1a133e3c74012223a5cc",
-    "carouselId": null,
+    "carouselId": "6b0d1cf429c771e72016c619",
     "reelId": "6b0d1a143e3c74012223a601"
   },
-  "errors": [
-    "Carousel: Buffer Carousel error (InvalidInputError): Invalid post: Instagram does not support the 'carousel' post type. Valid types are post, story, or reel."
-  ],
-  "checkedAt": "2026-11-30T06:47:27.406Z"
+  "errors": [],
+  "checkedAt": "2026-11-30T06:51:32.745Z"
 }
