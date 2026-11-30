@@ -134,11 +134,50 @@ export async function listConnectedInstagramChannels(token: string): Promise<Buf
   );
 }
 
-export async function resolveInstagramChannel(
+export async function resolveInstagramChannelWithOrg(
   token: string,
   preferredHandle = "arcstudio91"
-): Promise<BufferChannel> {
-  const igChannels = await listConnectedInstagramChannels(token);
+): Promise<BufferChannel & { organizationId: string }> {
+  const orgData = await bufferGraphql<{
+    account?: { organizations?: Array<{ id: string; name?: string }> };
+  }>(
+    token,
+    `query GetOrganizations {
+      account {
+        organizations {
+          id
+          name
+        }
+      }
+    }`
+  );
+
+  const organizations = orgData.account?.organizations ?? [];
+  if (organizations.length === 0) {
+    throw new Error("No Buffer organizations found for the configured AMORDER API token.");
+  }
+
+  const allChannels: Array<BufferChannel & { organizationId: string }> = [];
+  for (const org of organizations) {
+    const channelData = await bufferGraphql<{ channels?: BufferChannel[] }>(
+      token,
+      `query GetChannels($orgId: OrganizationId!) {
+        channels(input: { organizationId: $orgId }) {
+          id
+          name
+          service
+        }
+      }`,
+      { orgId: org.id }
+    );
+    for (const ch of channelData.channels ?? []) {
+      allChannels.push({ ...ch, organizationId: org.id });
+    }
+  }
+
+  const igChannels = allChannels.filter(
+    (ch) => String(ch.service || "").toLowerCase() === "instagram"
+  );
   if (igChannels.length === 0) {
     throw new Error("No Instagram channel is connected in Buffer for this AMORDER token.");
   }
@@ -149,6 +188,61 @@ export async function resolveInstagramChannel(
   );
 
   return exactMatch || igChannels[0];
+}
+
+export async function listRecentChannelPosts(
+  token: string,
+  organizationId: string,
+  channelId: string
+): Promise<Array<{ id: string; text: string; status?: string | null; dueAt?: string | null; createdAt?: string | null }>> {
+  const data = await bufferGraphql<{
+    posts?: {
+      edges?: Array<{
+        node?: {
+          id: string;
+          text: string;
+          status?: string | null;
+          dueAt?: string | null;
+          createdAt?: string | null;
+        };
+      }>;
+    };
+  }>(
+    token,
+    `query GetRecentChannelPosts($orgId: OrganizationId!, $channelIds: [ChannelId!]) {
+      posts(
+        input: {
+          organizationId: $orgId
+          filter: { channelIds: $channelIds }
+          sort: [{ field: createdAt, direction: desc }]
+        }
+        first: 10
+      ) {
+        edges {
+          node {
+            id
+            text
+            status
+            dueAt
+            createdAt
+          }
+        }
+      }
+    }`,
+    { orgId: organizationId, channelIds: [channelId] }
+  );
+
+  return (data.posts?.edges ?? [])
+    .map((e) => e.node)
+    .filter((n): n is NonNullable<typeof n> => Boolean(n));
+}
+
+export async function resolveInstagramChannel(
+  token: string,
+  preferredHandle = "arcstudio91"
+): Promise<BufferChannel> {
+  const resolved = await resolveInstagramChannelWithOrg(token, preferredHandle);
+  return { id: resolved.id, name: resolved.name, service: resolved.service };
 }
 
 export type BufferQueueMode = "addToQueue" | "shareNow";
@@ -252,7 +346,8 @@ export async function publishInstagramCarousel(params: {
       })),
       metadata: {
         instagram: {
-          type: "carousel",
+          // Buffer's Instagram API requires type: "post" (with multiple image assets) for Carousels
+          type: "post",
           shouldShareToFeed: true,
         },
       },

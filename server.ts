@@ -20,7 +20,11 @@ import {
   generateMarathiSocialPack,
   selectDailyConcept,
 } from "./shared/marathiAutomation";
-import { inspectBufferPostSchema, resolveInstagramChannel } from "./server/bufferClient";
+import {
+  inspectBufferPostSchema,
+  listRecentChannelPosts,
+  resolveInstagramChannelWithOrg,
+} from "./server/bufferClient";
 import { createArchPlanMcpServer } from "./mcp/serverFactory";
 import type { PlanRequest, ReelGenerationRequest } from "./src/types/architecture";
 
@@ -105,13 +109,18 @@ async function startServer() {
       return;
     }
     try {
-      const channel = await resolveInstagramChannel(token, targetChannel);
+      const channel = await resolveInstagramChannelWithOrg(token, targetChannel);
       const schema =
         req.query.schema === "1" ? await inspectBufferPostSchema(token).catch(() => null) : undefined;
+      const recentPosts =
+        req.query.posts === "1"
+          ? await listRecentChannelPosts(token, channel.organizationId, channel.id)
+          : undefined;
       res.json({
         configured: true,
         targetChannel,
         channel: { id: channel.id, name: channel.name, service: channel.service },
+        ...(recentPosts ? { recentPosts } : {}),
         ...(schema ? { schema } : {}),
       });
     } catch (err: any) {
