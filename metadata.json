@@ -1,0 +1,8 @@
+{
+  "name": "ArchPlan Generator",
+  "description": "Open-source AI architectural studio for generating in-depth concept plans, 4K photography carousels, and realistic 9:16 project reels.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
