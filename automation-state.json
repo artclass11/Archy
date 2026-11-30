@@ -4,14 +4,15 @@
   ],
   "recentTitles": [
     "डोंगरउतारावरील काच व स्टील पॅव्हेलियन",
-    "पाषाणावर तरंगणारे पारदर्शक शिल्प"
+    "पाषाणावर तरंगणारे पारदर्शक शिल्प",
+    "क्षितिजाशी संवाद साधणारा इंडस्ट्रियल लॉफ्ट | काळ्या पाषाणावर आधारलेला लाकडी व पोलादी आविष्कार"
   ],
   "publishedDates": {
     "2026-11-30": {
       "dateIso": "2026-11-30",
       "slug": "cantilevered-hill-glass-studio",
-      "projectId": "OS-42857",
-      "marathiTitle": "पाषाणावर तरंगणारे पारदर्शक शिल्प",
+      "projectId": "OS-27193",
+      "marathiTitle": "क्षितिजाशी संवाद साधणारा इंडस्ट्रियल लॉफ्ट | काळ्या पाषाणावर आधारलेला लाकडी व पोलादी आविष्कार",
       "qualityScore": 100,
       "healingActions": [
         "Normalized hashtags in Single Post",
@@ -20,11 +21,11 @@
         "Self-healed architecture plan to free parametric engine (Quota exceeded or billing-enabled API key required for this model. Select a paid key in Settings > Secrets.)",
         "Self-healed 9:16 Reel to local FFmpeg Ken Burns MP4 (404 Model 'gemini-omni-1.2-flash' not found. If this model or capability is only available in v1beta, set the API version to 'v1beta' (see https://ai.google.dev/gemini-api/docs/api-versions). Please verify the model name against the supported list: https://ai.google.dev/gemini-api/docs/models)"
       ],
-      "updatedAt": "2026-11-30T06:45:29.328Z",
+      "updatedAt": "2026-11-30T06:47:15.686Z",
       "singlePostId": "6b0d1a133e3c74012223a5cc",
       "reelId": "6b0d1a143e3c74012223a601"
     }
   },
-  "totalRuns": 2,
+  "totalRuns": 3,
   "lastError": "Carousel: Buffer Carousel error (InvalidInputError): Invalid post: Instagram does not support the 'carousel' post type. Valid types are post, story, or reel."
 }
