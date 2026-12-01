@@ -284,8 +284,9 @@ export function renderCinematicReel(
   const audioFilter = withVoice
     ? "[4:a]highpass=f=85,lowpass=f=11000,loudnorm=I=-20:TP=-2.0:LRA=10[voice];" +
       "[5:a]volume=0.42,lowpass=f=3600[bed];" +
-      "[bed][voice]sidechaincompress=threshold=0.025:ratio=8:attack=25:release=650[ducked];" +
-      "[voice][ducked]amix=inputs=2:duration=first:dropout_transition=2," +
+      "[voice]asplit=2[voice_sc][voice_mix];" +
+      "[bed][voice_sc]sidechaincompress=threshold=0.025:ratio=8:attack=25:release=650[ducked];" +
+      "[voice_mix][ducked]amix=inputs=2:duration=first:dropout_transition=2," +
       "alimiter=limit=0.92,loudnorm=I=-16:TP=-1.5:LRA=11[aout]"
     : "[4:a]loudnorm=I=-22:TP=-2.0:LRA=10,alimiter=limit=0.88[aout]";
 
@@ -313,8 +314,9 @@ export function renderCinematicReel(
     const fallbackAudioFilter = withVoice
       ? "[1:a]highpass=f=85,lowpass=f=11000,loudnorm=I=-20:TP=-2.0:LRA=10[voice];" +
         "[2:a]volume=0.42,lowpass=f=3600[bed];" +
-        "[bed][voice]sidechaincompress=threshold=0.025:ratio=8:attack=25:release=650[ducked];" +
-        "[voice][ducked]amix=inputs=2:duration=first:dropout_transition=2," +
+        "[voice]asplit=2[voice_sc][voice_mix];" +
+        "[bed][voice_sc]sidechaincompress=threshold=0.025:ratio=8:attack=25:release=650[ducked];" +
+        "[voice_mix][ducked]amix=inputs=2:duration=first:dropout_transition=2," +
         "alimiter=limit=0.92,loudnorm=I=-16:TP=-1.5:LRA=11[aout]"
       : "[1:a]loudnorm=I=-22:TP=-2.0:LRA=10,alimiter=limit=0.88[aout]";
     execFileSync("ffmpeg", [
