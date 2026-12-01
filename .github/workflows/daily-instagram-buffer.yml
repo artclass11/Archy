@@ -63,6 +63,10 @@ jobs:
         env:
           ARCHY: ${{ secrets.ARCHY }}
           GEMINI_API_KEY: ${{ secrets.ARCHY }}
+          EDITORIAL_TEXT_MODEL: ${{ vars.EDITORIAL_TEXT_MODEL || 'gemini-3.8-flash' }}
+          GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts' }}
+          GEMINI_TTS_VOICE: ${{ vars.GEMINI_TTS_VOICE || 'Kore' }}
+          VOICEOVER_QA_MODEL: ${{ vars.VOICEOVER_QA_MODEL || 'gemini-3.8-flash' }}
         run: npx tsx scripts/publish-daily-buffer.ts --prepare-media-only
 
       - name: Publish rendered daily assets to public media-assets branch (with rebase retry)
