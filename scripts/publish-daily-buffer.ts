@@ -57,6 +57,8 @@ interface DailyMetadataPayload {
   voiceoverScript?: string;
   voiceoverFile?: string;
   voiceoverStatus?: string;
+  instagramPolicyAudit?: { status: "passed"; reasons: string[] } | null;
+  dateContext?: { eventOrLaunchDate: string; sourcePublicationDates: string[] };
 }
 
 const ARGS = new Set(process.argv.slice(2));
@@ -498,6 +500,8 @@ async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
     productBrand: editorial?.productBrand || "",
     productName: editorial?.productName || "",
     sources: editorial ? editorial.sources : [],
+    instagramPolicyAudit: editorial ? editorial.instagramPolicyAudit : null,
+    dateContext: editorial?.dateContext,
     voiceoverScript: editorial?.voiceoverScript || "",
     voiceoverFile,
     voiceoverStatus,
@@ -627,7 +631,9 @@ async function publishToBuffer(metadata: DailyMetadataPayload) {
           productBrand: metadata.productBrand || null,
           productName: metadata.productName || null,
           sourceCount: metadata.sources?.length || 0,
+          dateContext: metadata.dateContext || null,
         },
+        instagramPolicyPreflight: metadata.instagramPolicyAudit || null,
         audio: { voiceoverStatus: metadata.voiceoverStatus || "unknown", voiceoverFile: metadata.voiceoverFile || null },
         healingActions: record.healingActions,
         published: {
