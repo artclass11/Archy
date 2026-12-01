@@ -1,4 +1,4 @@
-name: Daily Marathi Instagram Automation (Buffer)
+name: ARCSTUDIO91 Daily Research-Led Marathi Reel (Buffer)
 
 on:
   schedule:
@@ -56,7 +56,7 @@ jobs:
             fi
           fi
 
-      - name: Generate daily Marathi architecture project, 4 slides & 9:16 MP4 reel
+      - name: Validate TypeScript publisher and editorial modules\n        run: npm run lint\n\n      - name: Research a fresh global architecture / building-tech story and produce Marathi cinematic Reel
         env:
           ARCHY: ${{ secrets.ARCHY }}
           GEMINI_API_KEY: ${{ secrets.ARCHY }}
@@ -97,7 +97,7 @@ jobs:
             exit 1
           fi
 
-      - name: Auto-post Marathi Post, Carousel & Reel to @arcstudio91 via Buffer (self-healing retry)
+      - name: Submit one original daily narrated-or-music-only Reel to @arcstudio91 via Buffer (self-healing retry)
         id: buffer_publish
         env:
           AMORDER: ${{ secrets.AMORDER }}
