@@ -166,7 +166,7 @@ Write a ready-to-post Instagram caption incorporating the architectural story, k
 
   try {
     const textPromise = ai.models.generateContent({
-      model: "gemini-4-hydrogen",
+      model: process.env.EDITORIAL_TEXT_MODEL?.trim() || "gemini-3.8-flash",
       contents: textPrompt,
       config: {
         thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
@@ -176,7 +176,7 @@ Write a ready-to-post Instagram caption incorporating the architectural story, k
 
     const imageErrors: string[] = [];
     const generateSafeImage = async (prompt: string, label: string) => {
-      for (const imgModel of ["gemini-nano-banana-2.1", "gemini-3.1-flash-lite-image"]) {
+      for (const imgModel of ["gemini-3.1-flash-image", "gemini-3.1-flash-lite-image"]) {
         try {
           const res = await ai.models.generateContent({
             model: imgModel,
