@@ -25,6 +25,7 @@ This policy is applied by the daily GitHub Actions publisher. It is a practical 
 - Create fresh original story copy and fresh visuals for the daily subject. Do not fetch/re-upload other creators' imagery or add third-party watermarks.
 - Generated images are illustrative concept visuals, not evidence that a real project exists or that a brand product looks exactly like the generated depiction.
 - The Reel caption must disclose: `AI-generated conceptual visual; not a documentary photograph of the real project or product.`
+- The Buffer Instagram payload must also set `metadata.instagram.isAiGenerated = true` so Buffer passes the native AI-generated disclosure to Instagram. The returned Buffer post ID confirms Buffer accepted the payload; it does not independently verify Instagram's final label rendering.
 - For a branded product, do not generate fake logos or claim the generated image is an exact product image. Put sourced product facts in the narration/caption instead.
 - Do not fabricate clients, architects, awards, locations, specifications, installations, manufacturers or before/after results.
 
