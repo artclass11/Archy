@@ -405,8 +405,8 @@ async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
     } catch (error) {
       voiceoverError = error instanceof Error ? error.message : String(error);
       voiceoverStatus = "unavailable_after_retry";
-      healingActions.push("Marathi voiceover unavailable; Reel will be rendered without speech: " + voiceoverError);
-      console.warn("[WARN] Marathi TTS unavailable after retry; continuing with a picture-locked Reel and silent audio track.");
+      healingActions.push("Marathi voiceover unavailable/failed QA; original calm cinematic music-only mix selected: " + voiceoverError);
+      console.warn("[WARN] Marathi TTS unavailable or failed pronunciation QA; rendering with original soothing cinematic music only.");
     }
 
     const imagePaths: [string, string, string, string] = [
@@ -642,6 +642,15 @@ async function publishToBuffer(metadata: DailyMetadataPayload) {
         slug: metadata.slug,
         channel: channel.name,
         qualityScore: metadata.qualityScore,
+        editorial: {
+          pillar: metadata.pillar || null,
+          topicEnglish: metadata.topicEnglish || null,
+          storyType: metadata.storyType || null,
+          productBrand: metadata.productBrand || null,
+          productName: metadata.productName || null,
+          sourceCount: metadata.sources?.length || 0,
+        },
+        audio: { voiceoverStatus: metadata.voiceoverStatus || "unknown", voiceoverFile: metadata.voiceoverFile || null },
         healingActions: record.healingActions,
         published: {
           singlePostId: record.singlePostId || null,
