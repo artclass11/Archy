@@ -260,6 +260,7 @@ The output must be useful even when the topic is a product launch: say what it d
         storyType: editorial.storyType,
         productBrand: editorial.productBrand,
         productName: editorial.productName,
+        dateContext: editorial.dateContext,
         title: editorial.marathiTitle,
         postCaption: editorial.marathiPostCaption,
         reelCaption: editorial.marathiReelCaption,
