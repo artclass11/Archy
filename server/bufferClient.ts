@@ -291,6 +291,7 @@ export async function publishInstagramSinglePost(params: {
         instagram: {
           type: "post",
           shouldShareToFeed: true,
+          isAiGenerated: true,
         },
       },
     },
@@ -349,6 +350,7 @@ export async function publishInstagramCarousel(params: {
           // Buffer's Instagram API requires type: "post" (with multiple image assets) for Carousels
           type: "post",
           shouldShareToFeed: true,
+          isAiGenerated: true,
         },
       },
     },
@@ -410,6 +412,7 @@ export async function publishInstagramReel(params: {
         instagram: {
           type: "reel",
           shouldShareToFeed: true,
+          isAiGenerated: true,
         },
       },
     },
