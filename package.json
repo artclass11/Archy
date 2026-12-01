@@ -18,7 +18,8 @@
     "publish:buffer": "tsx scripts/publish-daily-buffer.ts",
     "verify:marathi": "tsx scripts/publish-daily-buffer.ts --dry-run",
     "verify:mcp": "tsx scripts/verify-mcp.ts",
-    "check": "npm run lint && npm run build && npm run verify:mcp && npm run verify:marathi"
+    "check": "npm run lint && npm run build && npm run verify:mcp && npm run verify:marathi && npm run verify:cinematic",
+    "verify:cinematic": "tsx scripts/verify-cinematic-audio.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
