@@ -121,9 +121,10 @@ export async function buildMarathiVoiceover(apiKey: string, script: string, outp
   const model = process.env.GEMINI_TTS_MODEL || "gemini-3.8-flash-tts";
   const voice = process.env.GEMINI_TTS_VOICE || "Kore";
   const narrationStyle =
-    "Natural Maharashtra Marathi documentary narrator. Warm, mature, intimate and articulate. " +
-    "Calm, clear Devanagari pronunciation, unhurried but engaging pace, restrained emotion, short natural pauses. " +
-    "Clean dry studio recording, consistent vocal level. Speak only the exact script; do not translate, summarise or add words.";
+    "Audio Profile: Natural Maharashtra Marathi documentary narrator. Warm, mature, intimate and articulate. " +
+    "Director's Note: Calm, clear Devanagari pronunciation, unhurried but engaging pace, restrained emotion, short natural pauses. " +
+    "Clean dry studio recording, consistent vocal level. Speak only the exact Marathi transcript below; do not translate, summarise or add words.\n\n" +
+    "Transcript: ";
   let lastError: unknown = null;
 
   for (let attempt = 1; attempt <= 3; attempt++) {
@@ -136,7 +137,7 @@ export async function buildMarathiVoiceover(apiKey: string, script: string, outp
           body: JSON.stringify({
             contents: [{
               role: "user",
-              parts: [{ text: script, speechMetadata: { style: narrationStyle } }],
+              parts: [{ text: narrationStyle + script }],
             }],
             generationConfig: {
               responseModalities: ["AUDIO"],
