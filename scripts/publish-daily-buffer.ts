@@ -311,7 +311,7 @@ async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
         const quotaExhausted =
           Number((error as any)?.status) === 429 ||
           Number((error as any)?.code) === 429 ||
-          /\\b429\\b|RESOURCE_EXHAUSTED|quota exceeded|current quota/i.test(message);
+          /429|RESOURCE_EXHAUSTED|quota exceeded|current quota/i.test(message);
         if (quotaExhausted) {
           lastResearchError = new Error(
             "Gemini API returned HTTP 429 RESOURCE_EXHAUSTED. This run will not repeat the same request because the response supplied no retry deadline. Check the exact Google AI Studio project attached to the ARCHY key, including both the selected model quota and the Google Search grounding quota: https://aistudio.google.com/rate-limit?timeRange=last-28-days . Also verify that the project is eligible for the model and grounding feature on its current tier. Original response: " + message
@@ -717,9 +717,9 @@ main().catch((err) => {
   const quotaFailure =
     Number(err?.status) === 429 ||
     Number(err?.code) === 429 ||
-    /\\b429\\b|RESOURCE_EXHAUSTED|quota exceeded|current quota/i.test(String(err));
+    /RESOURCE_EXHAUSTED|quota exceeded|current quota/i.test(String(err));
   const message = quotaFailure
-    ? "Gemini API quota/eligibility failure (HTTP 429 RESOURCE_EXHAUSTED). Check the project and model plus Google Search grounding limits in https://aistudio.google.com/rate-limit?timeRange=last-28-days . No Instagram or Buffer post was submitted by the failed preparation step. Original response: " + rawMessage
+    ? "Gemini API quota/eligibility failure (HTTP 429 RESOURCE_EXHAUSTED). Check the project and model plus Google Search grounding limits in https://aistudio.google.com/rate-limit?timeRange=last-28-days . Check the saved published IDs in the health report; a failed API request is never treated as proof of publication. Original response: " + rawMessage
     : rawMessage;
 
   if (process.env.GITHUB_ACTIONS === "true") {
