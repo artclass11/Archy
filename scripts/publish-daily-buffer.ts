@@ -296,13 +296,27 @@ async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
     if (!googleApiKey) {
       throw new Error("ARCHY GitHub Actions secret is required for fresh, researched daily Marathi editorial content.");
     }
-    editorial = await generateDailyEditorialPackage({
-      apiKey: googleApiKey,
-      dateIso,
-      recentTitles: state.recentTitles,
-    });
+    let lastResearchError: unknown = null;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        editorial = await generateDailyEditorialPackage({
+          apiKey: googleApiKey,
+          dateIso,
+          recentTitles: state.recentTitles,
+        });
+        break;
+      } catch (error) {
+        lastResearchError = error;
+        console.warn("[WARN] Editorial research attempt " + attempt + " failed: " + String(error));
+        if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 5000));
+      }
+    }
+    if (!editorial) {
+      throw new Error("Fresh sourced editorial story failed after two attempts: " + String(lastResearchError));
+    }
     console.log("[OK] Fresh research-backed story: " + editorial.topicEnglish +
-      " | pillar: " + editorial.pillarLabel + " | sources: " + editorial.sources.length);
+      " | pillar: " + editorial.pillarLabel + " | sources: " + editorial.sources.length +
+      " | Instagram preflight: " + editorial.instagramPolicyAudit.status);
   }
 
   const editorialProjectId = editorial
