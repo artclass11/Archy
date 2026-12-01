@@ -6,6 +6,7 @@ export interface PlanRequest {
   bedrooms: string;
   budget: string;
   features: string;
+  visualShots?: [string, string, string, string];
 }
 
 export interface GroundingSource {
