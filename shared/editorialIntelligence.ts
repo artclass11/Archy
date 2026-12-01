@@ -172,8 +172,14 @@ The output must be useful even when the topic is a product launch: say what it d
 
   const productBrand = typeof parsed.productBrand === "string" ? parsed.productBrand.trim() : "";
   const productName = typeof parsed.productName === "string" ? parsed.productName.trim() : "";
-  if (storyType === "verified_launch" && sources.length < 2) {
-    throw new Error("A product/new-launch story requires at least two independent grounded sources.");
+  const sourceDomains = new Set(
+    sources.map((source) => {
+      try { return new URL(source.url).hostname.toLowerCase().replace(/^www\\./, ""); }
+      catch { return ""; }
+    }).filter(Boolean)
+  );
+  if (storyType === "verified_launch" && sourceDomains.size < 2) {
+    throw new Error("A product/new-launch story requires at least two grounded sources from different domains.");
   }
   if (productBrand) {
     const brandKey = productBrand.toLowerCase().replace(/[^a-z0-9]/g, "");
