@@ -300,7 +300,7 @@ export function renderCinematicReel(
       "-t", duration.toFixed(3),
       "-c:v", "libx264", "-preset", "medium", "-crf", "18",
       "-maxrate", "8M", "-bufsize", "16M",
-      "-c:a", "aac", "-b:a", "128k", "-ar", "48000",
+      "-c:a", "aac", "-b:a", "96k", "-ar", "48000",
       "-pix_fmt", "yuv420p", "-movflags", "+faststart",
       outputPath,
     ], { stdio: "ignore" });
@@ -325,7 +325,7 @@ export function renderCinematicReel(
       "-t", duration.toFixed(3),
       "-c:v", "libx264", "-preset", "medium", "-crf", "18",
       "-maxrate", "8M", "-bufsize", "16M",
-      "-c:a", "aac", "-b:a", "128k", "-ar", "48000",
+      "-c:a", "aac", "-b:a", "96k", "-ar", "48000",
       "-pix_fmt", "yuv420p", "-movflags", "+faststart",
       outputPath,
     ], { stdio: "ignore" });
