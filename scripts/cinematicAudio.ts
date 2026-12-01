@@ -121,35 +121,35 @@ export async function buildMarathiVoiceover(apiKey: string, script: string, outp
   const model = process.env.GEMINI_TTS_MODEL || "gemini-3.8-flash-tts";
   const voice = process.env.GEMINI_TTS_VOICE || "Kore";
   const narrationStyle =
-    "Audio Profile: Natural Maharashtra Marathi documentary narrator. Warm, mature, intimate and articulate. " +
-    "Director's Note: Calm, clear Devanagari pronunciation, unhurried but engaging pace, restrained emotion, short natural pauses. " +
-    "Clean dry studio recording, consistent vocal level. Speak only the exact Marathi transcript below; do not translate, summarise or add words.\n\n" +
-    "Transcript: ";
+    "Natural Maharashtra Marathi documentary narrator. Warm, mature, intimate and articulate. " +
+    "Calm, clear Devanagari pronunciation, unhurried but engaging pace, restrained emotion, short natural pauses. " +
+    "Clean dry studio recording, consistent vocal level.";
   let lastError: unknown = null;
 
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      const response = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-          body: JSON.stringify({
-            contents: [{
-              role: "user",
-              parts: [{ text: narrationStyle + script }],
+      // Gemini 3.8 TTS uses the Interactions API and a speech_metadata annotation.
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          model,
+          input: [{
+            type: "user_input",
+            content: [{
+              type: "text",
+              text: script,
+              annotations: [{ type: "speech_metadata", style: narrationStyle }],
             }],
-            generationConfig: {
-              responseModalities: ["AUDIO"],
-              speechConfig: {
-                languageCode: "mr-IN",
-                voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } },
-              },
-            },
-          }),
-          signal: AbortSignal.timeout(180000),
-        }
-      );
+          }],
+          response_format: { type: "audio" },
+          generation_config: {
+            speech_config: [{ voice }],
+          },
+        }),
+        signal: AbortSignal.timeout(180000),
+      });
+
       const payload = await response.json().catch(() => ({})) as any;
       if (!response.ok) {
         const detail = payload?.error?.message || response.statusText;
@@ -160,21 +160,21 @@ export async function buildMarathiVoiceover(apiKey: string, script: string, outp
         throw new Error("Gemini TTS HTTP " + response.status + ": " + detail);
       }
 
-      const parts = payload?.candidates?.[0]?.content?.parts || [];
-      const audioPart = parts.find((part: any) => part?.inlineData?.data);
-      if (!audioPart) throw new Error("TTS response did not contain audio bytes.");
-      const mime = String(audioPart.inlineData.mimeType || "").toLowerCase();
-      const bytes = Buffer.from(audioPart.inlineData.data, "base64");
-      let wav: Buffer;
-      if (bytes.subarray(0, 4).toString("ascii") === "RIFF" &&
-          bytes.subarray(8, 12).toString("ascii") === "WAVE") {
-        wav = bytes;
-      } else if (mime.includes("pcm") || mime.includes("l16")) {
-        const rateMatch = mime.match(/rate=(\d+)/);
-        const rate = rateMatch ? Number(rateMatch[1]) : 24000;
-        wav = pcmToWav(bytes, rate, 1);
-      } else {
-        throw new Error("Unsupported TTS audio format: " + (mime || "unknown"));
+      // The unary Interactions API returns audio in steps[].content[].data.
+      const content = Array.isArray(payload?.steps)
+        ? payload.steps
+            .filter((step: any) => step?.type === "model_output")
+            .flatMap((step: any) => Array.isArray(step.content) ? step.content : [])
+        : [];
+      const audioPart = content.filter((item: any) => item?.type === "audio" && item?.data).pop();
+      if (!audioPart?.data) {
+        throw new Error("Gemini Interactions TTS returned no model-output audio block.");
+      }
+
+      const wav = Buffer.from(audioPart.data, "base64");
+      if (wav.subarray(0, 4).toString("ascii") !== "RIFF" ||
+          wav.subarray(8, 12).toString("ascii") !== "WAVE") {
+        throw new Error("Gemini unary TTS did not return a complete WAV container.");
       }
 
       fs.mkdirSync(path.dirname(outputPath), { recursive: true });
@@ -203,7 +203,6 @@ export async function buildMarathiVoiceover(apiKey: string, script: string, outp
   if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
   throw new Error("Marathi voice generation/QA failed after three attempts: " + String(lastError));
 }
-
 function createOriginalAmbientScore(duration: number, outputPath: string): void {
   // Original synthesized ambient instrumental; no stock samples or third-party recording.
   const expression = [
