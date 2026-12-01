@@ -176,7 +176,7 @@ Write a ready-to-post Instagram caption incorporating the architectural story, k
 
     const imageErrors: string[] = [];
     const generateSafeImage = async (prompt: string, label: string) => {
-      for (const imgModel of ["gemini-3.1-flash-image", "gemini-3.1-flash-lite-image"]) {
+      for (const imgModel of ["gemini-3.1-flash-image", "gemini-2.5-flash-image"]) {
         try {
           const res = await ai.models.generateContent({
             model: imgModel,
