@@ -1,0 +1,35 @@
+{
+  "projectId": "OS-13680",
+  "slug": "deccan-brick-vault-house",
+  "dateIso": "2026-12-01",
+  "marathiTitle": "उघड्या विटांच्या कमानी व अंगण निवास",
+  "marathiPostCaption": "उघड्या विटांच्या कमानी व अंगण निवास (OS-13680)\nदख्खन पठार · पॅसिव्ह कूलिंग\n\nउष्ण हवामानासाठी खास उभारलेल्या विटांच्या कमानी, सावलीचे व्हरांडे आणि थंड पाण्याच्या पट्ट्याने वेढलेली रचना.\n\nभूखंड: 40x75 ft (3,000 sq.ft) · दिशा: East Facing\nवैशिष्ट्ये: Shaded veranda, courtyard water channel, terracotta brick louvers\n\nदुपारच्या कडक उन्हातही विटांच्या जाड भिंती आणि कमानींमुळे घराचा गाभा नैसर्गिकरीत्या थंड राहतो.\n\n@arcstudio91 · @amormagics\n\n#मराठीवास्तुकला #आर्किटेक्चर #MarathiArchitecture #IndianArchitecture #MinimalArchitecture #ModernHomeDesign #BiophilicDesign #ArchPlan",
+  "marathiCarouselCaption": "उघड्या विटांच्या कमानी व अंगण निवास — वास्तूची ४ दृश्ये (OS-13680)\n\n01 बाह्य दर्शनी भाग — काँक्रीट आणि लाकडी रचनेचा शांत समतोल\n02 अंतर्गत लिव्हिंग पॅव्हेलियन — नैसर्गिक प्रकाश आणि मोकळा अवकाश\n03 साहित्य व पोत — दगड, लाकूड आणि सावली-प्रकाशाचा सूक्ष्म संगम\n04 सभोवतालचा निसर्ग — संध्याकाळच्या प्रकाशात वास्तूचे विहंगम दृश्य\n\nप्लॉट: 40x75 ft (3,000 sq.ft) · दिशा: East Facing · 3 BHK\n\nदुपारच्या कडक उन्हातही विटांच्या जाड भिंती आणि कमानींमुळे घराचा गाभा नैसर्गिकरीत्या थंड राहतो.\n\n@arcstudio91 · @amormagics\n\n#मराठीवास्तुकला #आर्किटेक्चर #MarathiArchitecture #IndianArchitecture #MinimalArchitecture #ModernHomeDesign #BiophilicDesign #ArchPlan #ArchitectureCarousel",
+  "marathiReelCaption": "उघड्या विटांच्या कमानी व अंगण निवास — ९:१६ आर्किटेक्चर रील (OS-13680)\n\nसकाळच्या कोवळ्या किरणापासून संध्याकाळच्या शांत प्रकाशापर्यंतचा प्रवास.\nउष्ण हवामानासाठी खास उभारलेल्या विटांच्या कमानी, सावलीचे व्हरांडे आणि थंड पाण्याच्या पट्ट्याने वेढलेली रचना.\n\nआकार: 40x75 ft (3,000 sq.ft) · शैली: Contemporary Indian\n@arcstudio91 · @amormagics\n\n#मराठीवास्तुकला #आर्किटेक्चर #MarathiArchitecture #IndianArchitecture #MinimalArchitecture #ModernHomeDesign #BiophilicDesign #ArchPlan #ArchitectureReels #MarathiReels",
+  "slideAltTexts": [
+    "उघड्या विटांच्या कमानी व अंगण निवास - बाह्य दर्शनी भाग",
+    "उघड्या विटांच्या कमानी व अंगण निवास - लिव्हिंग रूम आणि अंतर्गत रचना",
+    "उघड्या विटांच्या कमानी व अंगण निवास - दगड आणि लाकूड साहित्य पोत",
+    "उघड्या विटांच्या कमानी व अंगण निवास - संध्याकाळचे विहंगम दृश्य"
+  ],
+  "imageFiles": [
+    "01_hero.jpg",
+    "02_interior.jpg",
+    "03_detail.jpg",
+    "04_wide.jpg"
+  ],
+  "reelFile": "reel_9x16.mp4",
+  "qualityScore": 100,
+  "qualityBreakdown": {
+    "marathiAuthenticity": 25,
+    "minimalModernTone": 25,
+    "architecturalDepth": 20,
+    "attributionAndStructure": 15,
+    "hashtagCleanliness": 15
+  },
+  "healingActions": [
+    "Self-healed Marathi copy to minimal template ({\"error\":{\"code\":503,\"message\":\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\"status\":\"UNAVAILABLE\"}})",
+    "Self-healed architecture plan to free parametric engine (Quota exceeded or billing-enabled API key required for this model. Select a paid key in Settings > Secrets.)",
+    "Self-healed 9:16 Reel to local FFmpeg Ken Burns MP4 (404 Model 'gemini-omni-1.2-flash' not found. If this model or capability is only available in v1beta, set the API version to 'v1beta' (see https://ai.google.dev/gemini-api/docs/api-versions). Please verify the model name against the supported list: https://ai.google.dev/gemini-api/docs/models)"
+  ]
+}

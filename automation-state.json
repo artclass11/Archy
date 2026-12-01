@@ -1,12 +1,14 @@
 {
   "recentSlugs": [
-    "cantilevered-hill-glass-studio"
+    "cantilevered-hill-glass-studio",
+    "deccan-brick-vault-house"
   ],
   "recentTitles": [
     "डोंगरउतारावरील काच व स्टील पॅव्हेलियन",
     "पाषाणावर तरंगणारे पारदर्शक शिल्प",
     "क्षितिजाशी संवाद साधणारा इंडस्ट्रियल लॉफ्ट | काळ्या पाषाणावर आधारलेला लाकडी व पोलादी आविष्कार",
-    "मावळतीच्या उन्हात न्हालेले डोंगरमाथ्यावरील आधुनिक निवाराशिल्प"
+    "मावळतीच्या उन्हात न्हालेले डोंगरमाथ्यावरील आधुनिक निवाराशिल्प",
+    "उघड्या विटांच्या कमानी व अंगण निवास"
   ],
   "publishedDates": {
     "2026-11-30": {
@@ -26,8 +28,28 @@
       "singlePostId": "6b0d1a133e3c74012223a5cc",
       "reelId": "6b0d1a143e3c74012223a601",
       "carouselId": "6b0d1cf429c771e72016c619"
+    },
+    "2026-12-01": {
+      "dateIso": "2026-12-01",
+      "slug": "deccan-brick-vault-house",
+      "projectId": "OS-13680",
+      "marathiTitle": "उघड्या विटांच्या कमानी व अंगण निवास",
+      "qualityScore": 100,
+      "qualityBreakdown": {
+        "marathiAuthenticity": 25,
+        "minimalModernTone": 25,
+        "architecturalDepth": 20,
+        "attributionAndStructure": 15,
+        "hashtagCleanliness": 15
+      },
+      "healingActions": [
+        "Self-healed Marathi copy to minimal template ({\"error\":{\"code\":503,\"message\":\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\"status\":\"UNAVAILABLE\"}})",
+        "Self-healed architecture plan to free parametric engine (Quota exceeded or billing-enabled API key required for this model. Select a paid key in Settings > Secrets.)",
+        "Self-healed 9:16 Reel to local FFmpeg Ken Burns MP4 (404 Model 'gemini-omni-1.2-flash' not found. If this model or capability is only available in v1beta, set the API version to 'v1beta' (see https://ai.google.dev/gemini-api/docs/api-versions). Please verify the model name against the supported list: https://ai.google.dev/gemini-api/docs/models)"
+      ],
+      "updatedAt": "2026-12-01T05:31:33.620Z"
     }
   },
-  "totalRuns": 4,
+  "totalRuns": 5,
   "lastError": null
 }
