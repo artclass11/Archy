@@ -11,6 +11,7 @@ export interface DailyEditorialPackage {
   pillar: string;
   pillarLabel: string;
   topicEnglish: string;
+  dateContext?: { eventOrLaunchDate: string; sourcePublicationDates: string[] };
   marathiTitle: string;
   marathiPostCaption: string;
   marathiCarouselCaption: string;
@@ -114,6 +115,7 @@ RETURN ONLY VALID JSON with these exact keys:
 {
   "slug": "short-kebab-case-topic-id",
   "topicEnglish": "specific topic",
+  "dateContext": { "eventOrLaunchDate": "verified date or not stated", "sourcePublicationDates": ["publication date(s) visible in sources or not stated"] },
   "marathiTitle": "short Marathi headline",
   "storyType": "verified_launch | product_spotlight | design_innovation | technology_explainer | sustainability_case_study",
   "productBrand": "brand or empty string",
@@ -187,6 +189,24 @@ The output must be useful even when the topic is a product launch: say what it d
     throw new Error("A named product must include its manufacturer for source verification.");
   }
 
+  const dateContextRaw = parsed.dateContext && typeof parsed.dateContext === "object"
+    ? parsed.dateContext as Record<string, unknown>
+    : {};
+  const eventOrLaunchDate = typeof dateContextRaw.eventOrLaunchDate === "string"
+    ? dateContextRaw.eventOrLaunchDate.trim()
+    : "not stated";
+  const sourcePublicationDates = Array.isArray(dateContextRaw.sourcePublicationDates)
+    ? dateContextRaw.sourcePublicationDates.map((value) => String(value).trim()).filter(Boolean).slice(0, 5)
+    : [];
+  if (
+    storyType === "verified_launch" &&
+    (eventOrLaunchDate.toLowerCase() === "not stated" ||
+      sourcePublicationDates.length === 0 ||
+      sourcePublicationDates.every((value) => value.toLowerCase() === "not stated"))
+  ) {
+    throw new Error("Verified launch needs an identifiable announcement date and source publication date(s).");
+  }
+
   const imageShotsRaw = parsed.imageShots;
   if (!Array.isArray(imageShotsRaw) || imageShotsRaw.length !== 4) {
     throw new Error("Editorial package must contain exactly four distinct image shot directions.");
@@ -211,6 +231,7 @@ The output must be useful even when the topic is a product launch: say what it d
     pillar: pillar.slug,
     pillarLabel: pillar.label,
     topicEnglish: requiredString(parsed.topicEnglish, "topicEnglish", 240),
+    dateContext: { eventOrLaunchDate, sourcePublicationDates },
     marathiTitle,
     marathiPostCaption: requiredString(parsed.marathiPostCaption, "marathiPostCaption", 1800),
     marathiCarouselCaption: requiredString(parsed.marathiCarouselCaption, "marathiCarouselCaption", 1800),
