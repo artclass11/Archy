@@ -56,7 +56,10 @@ jobs:
             fi
           fi
 
-      - name: Validate TypeScript publisher and editorial modules\n        run: npm run lint\n\n      - name: Research a fresh global architecture / building-tech story and produce Marathi cinematic Reel
+      - name: Validate TypeScript publisher and editorial modules
+        run: npm run lint
+
+      - name: Research a fresh global architecture / building-tech story and produce Marathi cinematic Reel
         env:
           ARCHY: ${{ secrets.ARCHY }}
           GEMINI_API_KEY: ${{ secrets.ARCHY }}
