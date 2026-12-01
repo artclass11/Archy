@@ -2,7 +2,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import "dotenv/config";
-import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import {
   generateBlenderPythonScript,
   generateFreeCadScript,
@@ -24,10 +23,8 @@ import {
   type MarathiCopyBundle,
   type QualityBreakdown,
 } from "../shared/contentSelfImprove";
-import {
-  generateArchitecturePlan,
-  generateArchitectureReel,
-} from "../server/gemini";
+import { generateArchitecturePlan } from "../server/gemini";
+import { generateDailyEditorialPackage, type EditorialSource, type DailyEditorialPackage } from "../shared/editorialIntelligence";
 import {
   type BufferQueueMode,
   publishInstagramCarousel,
@@ -50,6 +47,14 @@ interface DailyMetadataPayload {
   qualityScore: number;
   qualityBreakdown?: QualityBreakdown;
   healingActions: string[];
+  pillar?: string;
+  topicEnglish?: string;
+  storyType?: string;
+  productBrand?: string;
+  productName?: string;
+  sources?: EditorialSource[];
+  voiceoverScript?: string;
+  voiceoverFile?: string;
 }
 
 const ARGS = new Set(process.argv.slice(2));
@@ -176,126 +181,208 @@ function renderSvgSlidesToJpg(
   return jpgNames;
 }
 
+function mediaDurationSeconds(filePath: string): number {
+  const raw = execFileSync(
+    "ffprobe",
+    ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", filePath],
+    { encoding: "utf8" }
+  ).trim();
+  const duration = Number(raw);
+  if (!Number.isFinite(duration) || duration < 12) {
+    throw new Error(\`Invalid narration duration: \${raw || "unknown"} seconds.\`);
+  }
+  return duration;
+}
+
 function renderReelMp4FromJpgs(
   outDir: string,
-  jpgNames: [string, string, string, string]
+  jpgNames: [string, string, string, string],
+  voiceoverPath: string
 ): string {
+  if (!fs.existsSync(voiceoverPath) || fs.statSync(voiceoverPath).size < 30_000) {
+    throw new Error("Required Marathi voiceover WAV is missing or too small.");
+  }
+  const voiceDuration = mediaDurationSeconds(voiceoverPath);
+  const fade = 0.72;
+  const sceneDuration = (voiceDuration + fade * 3) / 4;
   const reelSegments: string[] = [];
+
   for (let i = 0; i < jpgNames.length; i++) {
-    const segPath = path.join(outDir, `seg_${i}.mp4`);
-    const zoomExpr =
-      i % 2 === 0 ? "min(zoom+0.0012,1.12)" : "if(lte(zoom,1.0),1.12,max(1.0,zoom-0.0012))";
+    const segPath = path.join(outDir, \`cinema_scene_\${i + 1}.mp4\`);
+    const zoomExpr = i % 2 === 0
+      ? "min(zoom+0.00042,1.10)"
+      : "if(lte(zoom,1.0),1.10,max(1.0,zoom-0.00042))";
     execFileSync(
       "ffmpeg",
       [
-        "-y",
-        "-loop",
-        "1",
-        "-i",
-        path.join(outDir, jpgNames[i]),
+        "-y", "-loop", "1", "-i", path.join(outDir, jpgNames[i]),
+        "-t", sceneDuration.toFixed(3),
         "-vf",
-        `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,zoompan=z='${zoomExpr}':d=105:s=1080x1920:fps=30,eq=contrast=1.06:brightness=-0.015:saturation=0.92,vignette=PI/5,format=yuv420p`,
-        "-t",
-        "3.5",
-        "-c:v",
-        "libx264",
-        "-r",
-        "30",
-        "-pix_fmt",
-        "yuv420p",
-        segPath,
+        \`scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,zoompan=z='\${zoomExpr}':d=1:s=1080x1920:fps=30,eq=contrast=1.04:brightness=-0.012:saturation=0.96,vignette=PI/7,fps=30,format=yuv420p,setsar=1\`,
+        "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+        "-r", "30", "-pix_fmt", "yuv420p", segPath,
       ],
       { stdio: "ignore" }
     );
+    if (!isValidMp4File(segPath)) throw new Error(\`Cinematic scene \${i + 1} failed validation.\`);
     reelSegments.push(segPath);
   }
 
   const reelFile = "reel_9x16.mp4";
   const reelOutPath = path.join(outDir, reelFile);
-  const concatListPath = path.join(outDir, "concat.txt");
+  const offset1 = sceneDuration - fade;
+  const offset2 = offset1 * 2;
+  const offset3 = offset1 * 3;
+  const filter = [
+    \`[0:v][1:v]xfade=transition=fade:duration=\${fade}:offset=\${offset1.toFixed(3)}[v01]\`,
+    \`[v01][2:v]xfade=transition=fade:duration=\${fade}:offset=\${offset2.toFixed(3)}[v012]\`,
+    \`[v012][3:v]xfade=transition=fade:duration=\${fade}:offset=\${offset3.toFixed(3)},format=yuv420p[vout]\`,
+  ].join(";");
 
   try {
-    // Smooth architectural dissolve crossfades (0.5s overlap across 4 x 3.5s clips -> 12.5s cinema reel)
     execFileSync(
       "ffmpeg",
       [
         "-y",
-        "-i",
-        reelSegments[0],
-        "-i",
-        reelSegments[1],
-        "-i",
-        reelSegments[2],
-        "-i",
-        reelSegments[3],
-        "-f",
-        "lavfi",
-        "-i",
-        "anullsrc=channel_layout=stereo:sample_rate=44100",
-        "-filter_complex",
-        "[0:v][1:v]xfade=transition=fade:duration=0.5:offset=3.0[v01];[v01][2:v]xfade=transition=fade:duration=0.5:offset=6.0[v012];[v012][3:v]xfade=transition=fade:duration=0.5:offset=9.0,format=yuv420p[vout]",
-        "-map",
-        "[vout]",
-        "-map",
-        "4:a",
-        "-shortest",
-        "-c:v",
-        "libx264",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "128k",
-        "-pix_fmt",
-        "yuv420p",
-        "-movflags",
-        "+faststart",
+        "-i", reelSegments[0], "-i", reelSegments[1], "-i", reelSegments[2], "-i", reelSegments[3],
+        "-i", voiceoverPath,
+        "-filter_complex", filter,
+        "-map", "[vout]", "-map", "4:a",
+        "-t", voiceDuration.toFixed(3),
+        "-af", \`afade=t=in:st=0:d=0.25,afade=t=out:st=\${Math.max(0, voiceDuration - 0.65).toFixed(3)}:d=0.65,loudnorm=I=-16:TP=-1.5:LRA=11\`,
+        "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+        "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+        "-pix_fmt", "yuv420p", "-movflags", "+faststart",
         reelOutPath,
       ],
       { stdio: "ignore" }
     );
-  } catch {
-    // Self-healing fallback to clean concat if crossfade filter fails on older FFmpeg builds
+  } catch (crossfadeError) {
+    // Recover with clean, moving cuts if an FFmpeg build lacks a compatible xfade filter.
+    const concatListPath = path.join(outDir, "cinema_concat.txt");
     fs.writeFileSync(
       concatListPath,
-      reelSegments.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join("\n"),
+      reelSegments.map((p) => \`file '\${p.replace(/'/g, "'\\\\''")}'\`).join("\\n"),
       "utf8"
     );
     execFileSync(
       "ffmpeg",
       [
-        "-y",
-        "-f",
-        "concat",
-        "-safe",
-        "0",
-        "-i",
-        concatListPath,
-        "-f",
-        "lavfi",
-        "-i",
-        "anullsrc=channel_layout=stereo:sample_rate=44100",
-        "-shortest",
-        "-c:v",
-        "libx264",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "128k",
-        "-pix_fmt",
-        "yuv420p",
-        "-movflags",
-        "+faststart",
+        "-y", "-f", "concat", "-safe", "0", "-i", concatListPath, "-i", voiceoverPath,
+        "-map", "0:v", "-map", "1:a", "-t", voiceDuration.toFixed(3),
+        "-af", \`afade=t=in:st=0:d=0.25,afade=t=out:st=\${Math.max(0, voiceDuration - 0.65).toFixed(3)}:d=0.65,loudnorm=I=-16:TP=-1.5:LRA=11\`,
+        "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+        "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+        "-pix_fmt", "yuv420p", "-movflags", "+faststart",
         reelOutPath,
       ],
       { stdio: "ignore" }
     );
+    if (fs.existsSync(concatListPath)) fs.unlinkSync(concatListPath);
+    console.warn(\`[WARN] Cross-dissolve render failed; recovered with cinematic moving cuts: \${String(crossfadeError)}\`);
   }
 
-  for (const tmp of [...reelSegments, concatListPath]) {
-    if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
+  for (const temp of reelSegments) {
+    if (fs.existsSync(temp)) fs.unlinkSync(temp);
   }
-
+  if (!isValidMp4File(reelOutPath)) {
+    throw new Error("Final narrated Reel is not a valid MP4.");
+  }
+  const audioCodec = execFileSync(
+    "ffprobe",
+    ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=codec_name", "-of", "default=noprint_wrappers=1:nokey=1", reelOutPath],
+    { encoding: "utf8" }
+  ).trim();
+  if (audioCodec !== "aac") throw new Error("Final Reel has no validated AAC voiceover track.");
   return reelFile;
+}
+
+function pcm16ToWav(pcm: Buffer, sampleRate = 24000, channels = 1): Buffer {
+  const header = Buffer.alloc(44);
+  const bytesPerSample = 2;
+  const blockAlign = channels * bytesPerSample;
+  header.write("RIFF", 0);
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.write("WAVE", 8);
+  header.write("fmt ", 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(channels, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(sampleRate * blockAlign, 28);
+  header.writeUInt16LE(blockAlign, 32);
+  header.writeUInt16LE(16, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([header, pcm]);
+}
+
+async function generateMarathiVoiceover(
+  apiKey: string,
+  script: string,
+  targetWavPath: string
+): Promise<void> {
+  const model = process.env.GEMINI_TTS_MODEL?.trim() || "gemini-3.8-flash-tts";
+  const voice = process.env.GEMINI_TTS_VOICE?.trim() || "Kore";
+  const styledText =
+    "[Calm, warm, confident Marathi editorial documentary narration. Natural Maharashtra Marathi pronunciation, medium pace, clear consonants, restrained cinematic energy and short natural pauses. Speak only the exact script; do not add, translate or omit words.]\\n\\n" +
+    script;
+
+  let lastError: unknown = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const response = await fetch(
+        \`https://generativelanguage.googleapis.com/v1beta/models/\${encodeURIComponent(model)}:generateContent\`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: styledText }] }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } },
+              },
+            },
+          }),
+          signal: AbortSignal.timeout(180_000),
+        }
+      );
+      const payload = await response.json().catch(() => ({})) as any;
+      if (!response.ok) {
+        const message = payload?.error?.message || response.statusText || \`HTTP \${response.status}\`;
+        if ([429, 500, 502, 503, 504].includes(response.status) && attempt < 3) {
+          await new Promise((resolve) => setTimeout(resolve, attempt * 3000));
+          continue;
+        }
+        throw new Error(\`Gemini TTS request failed (\${response.status}): \${message}\`);
+      }
+      const audioPart = payload?.candidates?.[0]?.content?.parts?.find((part: any) => part?.inlineData?.data);
+      if (!audioPart?.inlineData?.data) throw new Error("Gemini TTS returned no audio bytes.");
+      const mimeType = String(audioPart.inlineData.mimeType || "audio/wav").toLowerCase();
+      const bytes = Buffer.from(audioPart.inlineData.data, "base64");
+      const wav = bytes.subarray(0, 4).toString("ascii") === "RIFF"
+        ? bytes
+        : (/audio\\/(?:l16|pcm)/i.test(mimeType) || /pcm/i.test(mimeType))
+          ? pcm16ToWav(bytes)
+          : (() => { throw new Error(\`Unsupported Gemini TTS audio format: \${mimeType}\`); })();
+
+      fs.writeFileSync(targetWavPath, wav);
+      const duration = mediaDurationSeconds(targetWavPath);
+      if (duration < 12 || fs.statSync(targetWavPath).size < 30_000) {
+        throw new Error(\`Generated Marathi voiceover is too short or empty (\${duration.toFixed(1)} seconds).\`);
+      }
+      console.log(\`[OK] Marathi voiceover generated: \${duration.toFixed(1)} seconds, \${model}, voice \${voice}\`);
+      return;
+    } catch (err) {
+      lastError = err;
+      if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, attempt * 3000));
+    }
+  }
+  throw new Error(\`Marathi voiceover failed after 3 attempts: \${lastError instanceof Error ? lastError.message : String(lastError)}\`);
 }
 
 async function verifyPublicMediaUrl(url: string): Promise<void> {
@@ -314,90 +401,6 @@ async function verifyPublicMediaUrl(url: string): Promise<void> {
   throw new Error(
     `Public media URL is not reachable (HTTP ${lastStatus}): ${url}. If using GitHub media-assets, ensure your repository visibility is Public (private repos return 404 on raw.githubusercontent.com) or set PUBLIC_MEDIA_BASE_URL.`
   );
-}
-
-async function enrichMarathiCopyWithGemini(
-  apiKey: string,
-  concept: DailyArchitecturalConcept,
-  projectId: string,
-  recentTitles: string[],
-  fallback: MarathiCopyBundle,
-  healingActions: string[]
-): Promise<MarathiCopyBundle> {
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: { headers: { "User-Agent": "aistudio-build" } },
-  });
-
-  const avoidList = recentTitles.length > 0 ? recentTitles.slice(-5).join(" | ") : "None";
-  let lastCritique: string[] = [];
-  let bestAudit: ReturnType<typeof validateAndHealMarathiCopy> | null = null;
-
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    try {
-      const critiqueInstruction =
-        attempt === 2 && lastCritique.length > 0
-          ? `- AUTO-IMPROVEMENT CRITIQUE FROM PASS 1: ${lastCritique.join("; ")}. Refine to achieve 95+/100 minimal editorial Marathi quality.`
-          : "";
-
-      const response = await ai.models.generateContent({
-        model: "gemini-4-hydrogen",
-        contents: `You are a Marathi architectural creative director for Instagram (@arcstudio91 & @amormagics).
-Write calm, minimal, modern, Architectural Digest style Marathi (Devanagari script) captions for project ${projectId}:
-- Title: ${concept.englishTitle}
-- Style: ${concept.request.style}
-- Plot: ${concept.request.plotSize}
-- Facing: ${concept.request.facing}
-- Features: ${concept.request.features}
-- Brief: ${concept.request.prompt}
-- Avoid repeating these recent post titles/angles: ${avoidList}
-- Keep tone serene, minimal, poetic, zero emoji spam (max 2 emojis total), crisp spacing, and intact Marathi hashtags (e.g. #मराठीवास्तुकला #आर्किटेक्चर).
-${critiqueInstruction}
-
-Return valid JSON with exact keys:
-- "marathiTitle": concise poetic minimal architectural title in Marathi
-- "marathiPostCaption": minimal editorial Marathi single-post caption with plot/orientation, tactile craft, @arcstudio91 · @amormagics, and 8 intact Marathi+English hashtags
-- "marathiCarouselCaption": clean 01/02/03/04 slide walkthrough in Marathi (01 Exterior, 02 Interior Pavilion, 03 Material Tectonics, 04 Site Horizon) + @arcstudio91 · @amormagics + hashtags
-- "marathiReelCaption": short cinematic Marathi Reel hook + details + @arcstudio91 · @amormagics + #ArchitectureReels #MarathiReels`,
-        config: {
-          thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
-          responseMimeType: "application/json",
-        },
-      });
-
-      const parsed = JSON.parse(response.text || "{}");
-      const candidate: MarathiCopyBundle = {
-        marathiTitle: String(parsed.marathiTitle || ""),
-        marathiPostCaption: String(parsed.marathiPostCaption || ""),
-        marathiCarouselCaption: String(parsed.marathiCarouselCaption || ""),
-        marathiReelCaption: String(parsed.marathiReelCaption || ""),
-      };
-
-      const audit = validateAndHealMarathiCopy(candidate, fallback);
-      if (!bestAudit || audit.qualityScore >= bestAudit.qualityScore) {
-        bestAudit = audit;
-      }
-
-      if (audit.qualityScore >= 90 || attempt === 2) {
-        healingActions.push(...bestAudit.improvementsApplied);
-        console.log(
-          `[OK] AI Marathi copy rated ${bestAudit.qualityScore}/100 (breakdown: ${JSON.stringify(bestAudit.breakdown)})`
-        );
-        return bestAudit.healedCopy;
-      }
-
-      lastCritique = audit.critiqueNotes;
-      healingActions.push(
-        `Auto-improved Marathi copy after pass 1 (${audit.qualityScore}/100 -> targeting 90+)`
-      );
-    } catch (err: any) {
-      if (attempt === 2) {
-        healingActions.push(`Self-healed Marathi copy to minimal template (${err?.message || "API error"})`);
-        console.warn("[WARN] Marathi AI copy unavailable, self-healed to minimal Marathi template");
-      }
-    }
-  }
-  return bestAudit ? bestAudit.healedCopy : fallback;
 }
 
 function saveNormalizedImageFromDataUrl(dataUrl: string, targetJpgPath: string): boolean {
