@@ -19,8 +19,15 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install dependencies
-        run: npm ci || npm install
+      - name: Install dependencies with lockfile self-repair
+        run: |
+          if npm ci --no-audit --no-fund; then
+            echo "[OK] package-lock.json is synchronized"
+          else
+            echo "::warning::Regenerating stale npm lockfile before CI install."
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+            npm ci --no-audit --no-fund
+          fi
 
       - name: Install FFmpeg for media smoke tests
         run: |
