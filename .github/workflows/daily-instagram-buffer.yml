@@ -2,8 +2,8 @@ name: Daily Marathi Instagram Automation (Buffer)
 
 on:
   schedule:
-    # Runs daily at 09:00 AM IST (03:30 UTC) with zero human intervention
-    - cron: "30 3 * * *"
+    # Runs daily at 08:00 AM IST (02:30 UTC); Buffer publishes from its connected queue
+    - cron: "30 2 * * *"
   workflow_dispatch:
     inputs:
       buffer_mode:
