@@ -1,44 +1,75 @@
-# Daily Marathi Instagram Automation (Buffer + GitHub Actions)
+# ARCSTUDIO91 Daily Research-Led Marathi Reel
 
-This repository includes a 100% automated, zero-human daily workflow (`.github/workflows/daily-instagram-buffer.yml`) that publishes **3 Marathi Instagram formats** every day to your connected Buffer Instagram channel **`arcstudio91`**:
+The active workflow is `.github/workflows/daily-instagram-buffer.yml`. GitHub Actions runs at **08:00 Asia/Kolkata** and prepares **one original Reel per day** for the Buffer Instagram channel `arcstudio91`. Buffer publishes at the channel's configured queue time when the workflow uses `addToQueue`.
 
-1. **Single Instagram Post** — Marathi title, architectural story, dimensions, and Exterior Hero render (`01_hero.jpg`).
-2. **4-Slide Instagram Carousel** — 4 rendered `1080 × 1350` architectural plates (`Exterior Hero`, `Living Interior`, `Material Detail`, `Site Context`) with a complete Marathi slide-by-slide caption.
-3. **9:16 Vertical Instagram Reel** — 12-second `1080 × 1920` H.264 `.mp4` walkthrough (`reel_9x16.mp4`) with Marathi Reel caption and hashtags.
+## Editorial coverage
 
----
+The daily editor researches one fresh, source-grounded topic and rotates across:
+- Global architecture and design innovation, adaptive reuse and contemporary minimalism.
+- Homes, apartments, cafés, restaurants, hotels, resorts and eco-lodges.
+- Museums, galleries, auditoriums, theatres, clubs and cultural venues.
+- Offices, retail, schools, universities, libraries, labs, healthcare, civic and industrial projects.
+- AI, digital twins, BIM, generative design, robotics and smart buildings.
+- Solar, batteries, microgrids, heat pumps, automation and resilient/self-reliant homes.
+- Low-carbon materials, circular construction, water, biodiversity, low-maintenance systems, equipment and building-product innovation.
 
-## Setup Checklist
+It is not a villa-only content cycle. The scheduler stores recent slugs and Marathi headlines to reduce repeated topics.
 
-1. **GitHub Secrets**:
-   - Open your GitHub repository → **Settings → Secrets and variables → Actions**.
-   - **`AMORDER`**: Your Buffer API key connected to `@arcstudio91`.
-   - **`ARCHY`**: Your Google Gemini API key (automatically enriches daily Marathi architectural captions, and upgrades renders/reels whenever image/video quota is enabled, with automatic free open-source fallback).
-2. **Buffer Instagram Channel**:
-   - Ensure **`arcstudio91`** is connected as an **Instagram Business or Creator** channel inside Buffer.
-   - The publisher automatically queries Buffer GraphQL (`https://api.buffer.com`) for your organization and resolves the `arcstudio91` channel ID.
-3. **Public Media Delivery**:
-   - The workflow renders `01_hero.jpg`–`04_wide.jpg` and `reel_9x16.mp4` using free open-source `rsvg-convert` and `ffmpeg` on GitHub Actions, then pushes them to the `media-assets` branch so Buffer can fetch them over public HTTPS (`raw.githubusercontent.com`).
-   - Make sure the repository is **Public** (or configure `PUBLIC_MEDIA_BASE_URL` if hosting rendered assets elsewhere).
-4. **Schedule & Manual Test**:
-   - Runs automatically every day at **08:00 AM IST** (`02:30 UTC`). GitHub Actions generates and submits the day's assets to Buffer; Buffer then publishes them at the connected channel's queue times.
-   - You can trigger an immediate run anytime from **Actions → Daily Marathi Instagram Automation (Buffer) → Run workflow**.
+## Daily production flow
 
----
+1. **Research** — Gemini with Google Search grounding creates a new Marathi editorial package. It prioritises recent developments and distinguishes new launches from product spotlights, explainers and case studies.
+2. **Source gate** — sources are stored in `EDITORIAL_RESEARCH.md`. New-launch stories require at least two grounded sources, and a named manufacturer/product must be corroborated by a source title or URL. Unsupported brand claims fail closed.
+3. **Copy QA** — natural Devanagari Marathi, account attribution, caption depth and non-spam hashtag checks are required. A generic old villa caption is not used as a fallback for a researched story.
+4. **Visuals** — four distinct AI-generated editorial shots are created for the same subject and assembled into a 9:16 cinematic Reel. If the required generated images fail, the workflow stops rather than publishing a generic placeholder.
+5. **Voice and music** — Gemini TTS attempts a Marathi narration. A second audio-understanding pass identifies the spoken language and transcribes the audio; the transcript is compared with the approved Marathi script. A voice track is accepted only when it is clear Marathi and passes the similarity gate. Otherwise, the Reel uses an original synthesized soothing cinematic instrumental score only.
+6. **Render and validate** — FFmpeg creates slow camera motion and soft cross-dissolves. FFprobe verifies 1080 × 1920 H.264 video and AAC audio no higher than 128 kbps before upload.
+7. **Publish** — only the daily Reel is submitted to the exact `@arcstudio91` Buffer channel. The system does not send a duplicate single post and carousel for the same story.
+8. **Verify and report** — the workflow saves Buffer's Reel ID, research provenance, voiceover state, quality information and retry/self-healing notes.
 
-## Self-Healing & Content Improvement Engine
+## One-time configuration
 
-- **Zero-Duplicate Idempotent Publishing**: `automation-state.json` on `media-assets` remembers which formats (`singlePostId`, `carouselId`, `reelId`) already succeeded each day. If a transient network hiccup interrupts one format, retries automatically skip finished posts and heal only the missing item.
-- **Non-Repeating Daily Concepts (12 Architectural Styles)**: `recentSlugs` and `recentTitles` rotate concepts without back-to-back repeats and instruct `ARCHY` (`gemini-4-hydrogen`) to avoid recent themes.
-- **Marathi Quality Audit & Repair**: Every AI or template caption is checked for Marathi Devanagari density, `@arcstudio91` / `@amormagics` attribution, hashtag deduplication, and Instagram's 2,200-character cap—automatically healing weak or malformed drafts.
-- **Media Integrity Verification**: Every `.jpg` (`FFD8` magic bytes + file size) and `reel_9x16.mp4` (`ftyp` header + stereo AAC audio track) is validated before pushing; corrupted AI outputs automatically regenerate via `rsvg-convert` and `ffmpeg`.
-- **Resilient Buffer & Git Retries**: Buffer GraphQL retries transient `429` / `5xx` / timeout failures with exponential backoff, and git pushes rebase automatically on concurrent updates.
+GitHub → `artclass11/Archy` → **Settings → Secrets and variables → Actions**:
 
----
+- `AMORDER`: Buffer API key with access to the `arcstudio91` Instagram channel.
+- `ARCHY`: existing Gemini API key used for grounded editorial research, image generation, speech generation and audio QA.
 
-## Local Verification
+Optional Actions variables:
+- `EDITORIAL_TEXT_MODEL` — defaults to `gemini-3.8-flash`.
+- `GEMINI_TTS_MODEL` — defaults to `gemini-3.8-flash-tts`.
+- `GEMINI_TTS_VOICE` — defaults to `Kore`.
+- `VOICEOVER_QA_MODEL` — defaults to `gemini-3.8-flash`.
 
-Test the Marathi generator and payload without publishing:
+Gemini API quota and any applicable billing are governed by the configured Google account. No additional music subscription, stock-media API or third-party music asset is required by this workflow.
+
+## Publishing schedule
+
+- GitHub Actions prepares the daily Reel at **08:00 IST (02:30 UTC)**.
+- Default Buffer mode is `addToQueue`; actual Instagram send time follows the queue slots configured in Buffer.
+- To run manually, open **Actions → ARCSTUDIO91 Daily Research-Led Marathi Reel (Buffer) → Run workflow**.
+- Manual `shareNow` mode is available for an intentional immediate test.
+
+## Self-healing and duplicate protection
+
+- One concurrency group prevents overlapping daily runs.
+- The `media-assets` branch stores `automation-state.json`, including the latest Buffer Reel ID for each date.
+- A retry skips a Reel already accepted by Buffer, and retries only when no accepted post ID was saved.
+- Gemini and Buffer temporary failures retry with bounded backoff.
+- Invalid image assets, unsupported audio, missing source evidence, failed Marathi QA, invalid H.264/AAC media and inaccessible public media URLs stop the publish step.
+- The daily artifact contains `EDITORIAL_RESEARCH.md`, `daily-metadata.json`, `latest.json` and `health-report.json`.
+
+## Instagram content rules
+
+See [INSTAGRAM_CONTENT_POLICY.md](./INSTAGRAM_CONTENT_POLICY.md) for originality, source accuracy, AI-visual disclosure, copyright/music, caption and pre-publication requirements.
+
+The automation cannot read Instagram's in-app Account Status or guarantee recommendation eligibility. The account owner should periodically check **Instagram Profile → Menu → Account Status → Recommendation Guidelines**. Buffer acceptance only proves that Buffer accepted the submission; it is not proof that Instagram approved, published or recommended the Reel.
+
+## Local checks
+
 ```bash
+npm ci
+npm run lint
 npm run verify:marathi
+npm run build
 ```
+
+The dry run validates the local project and copy path; it does not perform real Gemini generation or submit content to Buffer.
