@@ -21,7 +21,7 @@ This repository includes a 100% automated, zero-human daily workflow (`.github/w
    - The workflow renders `01_hero.jpg`–`04_wide.jpg` and `reel_9x16.mp4` using free open-source `rsvg-convert` and `ffmpeg` on GitHub Actions, then pushes them to the `media-assets` branch so Buffer can fetch them over public HTTPS (`raw.githubusercontent.com`).
    - Make sure the repository is **Public** (or configure `PUBLIC_MEDIA_BASE_URL` if hosting rendered assets elsewhere).
 4. **Schedule & Manual Test**:
-   - Runs automatically every day at **09:00 AM IST** (`03:30 UTC`).
+   - Runs automatically every day at **08:00 AM IST** (`02:30 UTC`). GitHub Actions generates and submits the day's assets to Buffer; Buffer then publishes them at the connected channel's queue times.
    - You can trigger an immediate run anytime from **Actions → Daily Marathi Instagram Automation (Buffer) → Run workflow**.
 
 ---
