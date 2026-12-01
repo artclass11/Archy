@@ -8,8 +8,10 @@ function run(command: string, args: string[]): string {
 
 export function mediaDurationSeconds(filePath: string): number {
   const duration = Number(run("ffprobe", [
-    "-v", "error", "-show_entries", "format=duration",
-    "-of", "default=noprint_wrappers=1:nokey=1", filePath,
+    "-v", "error",
+    "-show_entries", "format=duration",
+    "-of", "default=noprint_wrappers=1:nokey=1",
+    filePath,
   ]));
   if (!Number.isFinite(duration) || duration <= 0) {
     throw new Error("Unable to read media duration: " + filePath);
@@ -47,7 +49,7 @@ export async function buildMarathiVoiceover(
   const input = [
     "Narration direction: Warm, natural Maharashtra Marathi documentary voice.",
     "Modern editorial film, thoughtful and engaging, medium pace, clear Devanagari pronunciation.",
-    "Pause briefly between ideas. Avoid theatrical exaggeration.",
+    "Use a dry, clean studio sound. Pause briefly between ideas. Avoid theatrical exaggeration.",
     "Speak only the exact Marathi script below. Do not translate, summarise or add words.",
     "",
     script,
@@ -115,8 +117,16 @@ export async function buildMarathiVoiceover(
       if (duration < 10 || fs.statSync(outputPath).size < 24000) {
         throw new Error("Generated Marathi narration is unexpectedly short or empty.");
       }
-      console.log("[OK] Marathi narration: " + duration.toFixed(1) +
-        " sec; model=" + model + "; voice=" + voice);
+      const peak = run("ffmpeg", [
+        "-hide_banner", "-i", outputPath,
+        "-af", "volumedetect",
+        "-f", "null", "-",
+      ]).toLowerCase();
+      if (peak.includes("-inf db")) {
+        throw new Error("Generated Marathi narration contains digital silence.");
+      }
+      console.log("[OK] Marathi narration passed file/duration/audio checks: " +
+        duration.toFixed(1) + " sec; model=" + model + "; voice=" + voice);
       return;
     } catch (error) {
       lastError = error;
@@ -125,6 +135,29 @@ export async function buildMarathiVoiceover(
   }
 
   throw new Error("Marathi voice generation failed after three attempts: " + String(lastError));
+}
+
+function createOriginalAmbientScore(duration: number, outputPath: string): void {
+  // Original synthesized ambient pad: slow harmonic bed, no sampled or copyrighted track.
+  // Kept deliberately quiet so narration remains intelligible.
+  const expression =
+    "0.030*sin(2*PI*65.41*t)+0.020*sin(2*PI*98.00*t)+" +
+    "0.014*sin(2*PI*130.81*t)+0.010*sin(2*PI*164.81*t)+" +
+    "0.006*sin(2*PI*196.00*t)+0.0035*sin(2*PI*261.63*t)";
+  const fadeOutAt = Math.max(2, duration - 2.5);
+  execFileSync("ffmpeg", [
+    "-y",
+    "-f", "lavfi",
+    "-i", "aevalsrc=" + expression + ":s=48000:d=" + duration.toFixed(3),
+    "-af",
+    "lowpass=f=2400,highpass=f=45,tremolo=f=0.12:d=0.18," +
+      "afade=t=in:st=0:d=2.0,afade=t=out:st=" + fadeOutAt.toFixed(3) + ":d=2.5",
+    "-c:a", "pcm_s16le",
+    outputPath,
+  ], { stdio: "ignore" });
+  if (!fs.existsSync(outputPath) || fs.statSync(outputPath).size < 10000) {
+    throw new Error("Original ambient score generation failed.");
+  }
 }
 
 export function renderCinematicReel(
@@ -158,6 +191,7 @@ export function renderCinematicReel(
       "-y", "-loop", "1", "-i", imagePaths[i],
       "-t", sceneDuration.toFixed(3), "-vf", videoFilter,
       "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+      "-maxrate", "8M", "-bufsize", "16M",
       "-r", "30", "-pix_fmt", "yuv420p", segment,
     ], { stdio: "ignore" });
     segmentPaths.push(segment);
@@ -175,27 +209,38 @@ export function renderCinematicReel(
       ":offset=" + offset3.toFixed(3) + ",format=yuv420p[vout]",
   ].join(";");
 
-  const audioInput = withVoice
-    ? ["-i", voiceoverPath as string]
-    : ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"];
-  const audioMapIndex = withVoice ? "4:a" : "4:a";
-  const audioFilters = withVoice
-    ? "afade=t=in:st=0:d=0.25,afade=t=out:st=" +
-      Math.max(0, voiceDuration - 0.7).toFixed(3) +
-      ":d=0.7,loudnorm=I=-16:TP=-1.5:LRA=11"
-    : "volume=0.0";
+  let audioInputs: string[];
+  let audioFilter: string;
+  if (withVoice) {
+    const musicPath = path.join(path.dirname(outputPath), "original_calm_cinematic_score.wav");
+    createOriginalAmbientScore(voiceDuration, musicPath);
+    audioInputs = ["-i", voiceoverPath as string, "-i", musicPath];
+    audioFilter =
+      "[4:a]highpass=f=85,lowpass=f=11000,loudnorm=I=-20:TP=-2.0:LRA=10[voice];" +
+      "[5:a]volume=0.14,lowpass=f=3500[bed];" +
+      "[bed][voice]sidechaincompress=threshold=0.025:ratio=7:attack=35:release=650[ducked];" +
+      "[voice][ducked]amix=inputs=2:duration=first:dropout_transition=2," +
+      "alimiter=limit=0.92,loudnorm=I=-16:TP=-1.5:LRA=11[aout]";
+  } else {
+    audioInputs = [
+      "-f", "lavfi", "-i",
+      "anullsrc=channel_layout=stereo:sample_rate=48000:duration=" + voiceDuration.toFixed(3),
+    ];
+    audioFilter = "[4:a]anull[aout]";
+  }
 
   try {
     execFileSync("ffmpeg", [
       "-y",
       "-i", segmentPaths[0], "-i", segmentPaths[1],
       "-i", segmentPaths[2], "-i", segmentPaths[3],
-      ...audioInput,
-      "-filter_complex", filters,
-      "-map", "[vout]", "-map", audioMapIndex,
-      "-t", voiceDuration.toFixed(3), "-af", audioFilters,
+      ...audioInputs,
+      "-filter_complex", filters + ";" + audioFilter,
+      "-map", "[vout]", "-map", "[aout]",
+      "-t", voiceDuration.toFixed(3),
       "-c:v", "libx264", "-preset", "medium", "-crf", "18",
-      "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+      "-maxrate", "8M", "-bufsize", "16M",
+      "-c:a", "aac", "-b:a", "128k", "-ar", "48000",
       "-pix_fmt", "yuv420p", "-movflags", "+faststart",
       outputPath,
     ], { stdio: "ignore" });
@@ -203,13 +248,20 @@ export function renderCinematicReel(
     // Keep a clean moving-cut recovery path on FFmpeg builds without xfade support.
     const concatPath = path.join(path.dirname(outputPath), "cinematic-scenes.txt");
     fs.writeFileSync(concatPath, segmentPaths.map(file => "file '" + file + "'").join("\n"));
+    const audioIndex = withVoice ? "1:a" : "1:a";
+    const fallbackAudioFilter = withVoice
+      ? "[1:a]highpass=f=85,lowpass=f=11000,loudnorm=I=-20:TP=-2.0:LRA=10[voice];" +
+        "[voice]anull[aout]"
+      : "[1:a]anull[aout]";
     execFileSync("ffmpeg", [
       "-y", "-f", "concat", "-safe", "0", "-i", concatPath,
-      ...audioInput,
-      "-map", "0:v", "-map", "1:a",
-      "-t", voiceDuration.toFixed(3), "-af", audioFilters,
+      ...audioInputs,
+      "-filter_complex", fallbackAudioFilter,
+      "-map", "0:v", "-map", audioIndex,
+      "-t", voiceDuration.toFixed(3),
       "-c:v", "libx264", "-preset", "medium", "-crf", "18",
-      "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+      "-maxrate", "8M", "-bufsize", "16M",
+      "-c:a", "aac", "-b:a", "128k", "-ar", "48000",
       "-pix_fmt", "yuv420p", "-movflags", "+faststart",
       outputPath,
     ], { stdio: "ignore" });
@@ -221,13 +273,13 @@ export function renderCinematicReel(
     }
   }
 
-  const codec = run("ffprobe", [
+  const info = run("ffprobe", [
     "-v", "error", "-select_streams", "v:0",
     "-show_entries", "stream=codec_name,width,height",
     "-of", "default=noprint_wrappers=1", outputPath,
   ]);
-  if (!codec.includes("codec_name=h264") || !codec.includes("width=1080") ||
-      !codec.includes("height=1920")) {
+  if (!info.includes("codec_name=h264") || !info.includes("width=1080") ||
+      !info.includes("height=1920")) {
     throw new Error("Final Reel failed H.264 / 1080x1920 validation.");
   }
   const audioCodec = run("ffprobe", [
@@ -236,4 +288,12 @@ export function renderCinematicReel(
     outputPath,
   ]);
   if (audioCodec !== "aac") throw new Error("Final Reel failed AAC audio validation.");
+  const audioBitrate = Number(run("ffprobe", [
+    "-v", "error", "-select_streams", "a:0",
+    "-show_entries", "stream=bit_rate", "-of", "default=noprint_wrappers=1:nokey=1",
+    outputPath,
+  ]));
+  if (Number.isFinite(audioBitrate) && audioBitrate > 128000) {
+    throw new Error("Final Reel audio bitrate exceeds Buffer's 128 kbps limit.");
+  }
 }
