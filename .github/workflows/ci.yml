@@ -22,6 +22,11 @@ jobs:
       - name: Install dependencies
         run: npm ci || npm install
 
+      - name: Install FFmpeg for media smoke tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
       - name: Type check
         run: npm run lint
 
@@ -30,6 +35,9 @@ jobs:
 
       - name: Verify Marathi daily automation dry-run
         run: npm run verify:marathi
+
+      - name: Verify cinematic voiceover and music-only Reel rendering
+        run: npm run verify:cinematic
 
       - name: Build production bundle
         run: npm run build
