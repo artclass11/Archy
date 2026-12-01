@@ -730,7 +730,7 @@ main().catch((err) => {
       const state = loadAutomationState();
       state.lastError = message;
       saveAutomationState(state);
-      const existing = state.publishedDates[dateIso] || {};
+      const existing = state.publishedDates[dateIso];
       fs.writeFileSync(
         path.join(mediaRoot, "health-report.json"),
         JSON.stringify({
@@ -743,9 +743,9 @@ main().catch((err) => {
             ? "Inspect the selected project's model RPM/TPM/RPD and built-in Google Search grounding limits in AI Studio. This response did not include a retry deadline."
             : null,
           published: {
-            singlePostId: existing.singlePostId || null,
-            carouselId: existing.carouselId || null,
-            reelId: existing.reelId || null,
+            singlePostId: existing?.singlePostId || null,
+            carouselId: existing?.carouselId || null,
+            reelId: existing?.reelId || null,
           },
           errors: [message],
           checkedAt: new Date().toISOString(),
