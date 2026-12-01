@@ -9,7 +9,7 @@ on:
       buffer_mode:
         description: "Buffer publish mode"
         required: true
-        default: "addToQueue"
+        default: "shareNow"
         type: choice
         options:
           - addToQueue
@@ -105,7 +105,7 @@ jobs:
         env:
           AMORDER: ${{ secrets.AMORDER }}
           BUFFER_CHANNEL_NAME: "arcstudio91"
-          BUFFER_MODE: ${{ github.event.inputs.buffer_mode || 'addToQueue' }}
+          BUFFER_MODE: ${{ github.event.inputs.buffer_mode || 'shareNow' }}
         run: |
           for attempt in 1 2; do
             npx tsx scripts/publish-daily-buffer.ts --publish && exit 0
