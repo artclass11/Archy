@@ -155,12 +155,14 @@ Write a concise, evocative narrative connecting the building's signature tactile
 Write a ready-to-post Instagram caption incorporating the architectural story, key design highlights, and 8–10 curated architectural hashtags.
 `;
 
-  const baseImagePrompt = `Minimalist modern architectural photography, cinema-grade realism, inspired by Tadao Ando and Peter Zumthor stillness. Real built ${request.style} residence (${request.bedrooms}): "${conceptPrompt}". Sub-style: ${selectedSubStyle}. Materials: ${selectedMaterial}. Setting: ${selectedEnv}. Lighting: ${selectedLighting}. Key features: ${request.features}. Shot on 35mm anamorphic architectural tilt-shift lens, natural film grain, subtle atmospheric mist, wet honed basalt reflections, soft 2700K interior bounce light, muted editorial color palette, zero clutter, zero text overlays, Architectural Digest editorial quality. Seed ${projectId}.`;
-
-  const heroImagePrompt = `${baseImagePrompt} Exterior three-quarter architectural hero frame at quiet blue-hour dusk showing cantilevered monolithic planes, slender black mullions, warm interior glow, and calm mirror reflection pool.`;
-  const interiorImagePrompt = `${baseImagePrompt} Minimalist double-height living pavilion interior frame, floor-to-ceiling frameless glazing looking onto mist, travertine floor, low-profile linen seating, raking sunlight and soft shadows.`;
-  const detailImagePrompt = `${baseImagePrompt} Close-up architectural tectonic detail frame highlighting board-formed concrete grain, hairline blackened-steel shadow reveal, Burma teak louvers, and warm grazing sunlight.`;
-  const wideShotImagePrompt = `${baseImagePrompt} Expansive wide-angle environmental cinema frame at dusk showing the minimal pavilion quietly anchored into the surrounding terrain and horizon.`;
+  const baseImagePrompt = "Create a highly photorealistic editorial image for a global architecture, design and built-environment technology publication. Subject: " + conceptPrompt +
+    ". Editorial brief: " + request.features + ". Design language: " + request.style + ". Context: " + selectedEnv +
+    ". Materials and systems should be physically plausible and accurately integrated. Camera language: full-frame 35mm architectural photography, realistic perspective, natural lens response, restrained film grain, nuanced daylight or practical lighting, natural material texture, muted contemporary colour grade, believable human scale and refined composition. No fake logos, random text, watermark, collage, impossible geometry or fantasy lighting. This is an editorial illustration unless the source specifically identifies the real built project or product."; 
+  const shots = request.visualShots;
+  const heroImagePrompt = baseImagePrompt + " Shot 1: " + (shots?.[0] || "Wide cinematic establishing frame identifying the project and its setting.");
+  const interiorImagePrompt = baseImagePrompt + " Shot 2: " + (shots?.[1] || "Human-scale interior or real-world integration showing how the place works.");
+  const detailImagePrompt = baseImagePrompt + " Shot 3: " + (shots?.[2] || "Close macro detail of materials, building equipment or installation quality.");
+  const wideShotImagePrompt = baseImagePrompt + " Shot 4: " + (shots?.[3] || "Environmental wide view placing the project in its landscape or urban context.");
 
   try {
     const textPromise = ai.models.generateContent({
