@@ -1,6 +1,6 @@
 # ARCSTUDIO91 Daily Research-Led Marathi Reel
 
-The active workflow is `.github/workflows/daily-instagram-buffer.yml`. GitHub Actions runs at **08:00 Asia/Kolkata** and prepares **one original Reel per day** for the Buffer Instagram channel `arcstudio91`. Buffer publishes at the channel's configured queue time when the workflow uses `addToQueue`.
+The active workflow is `.github/workflows/daily-instagram-buffer.yml`. GitHub Actions is scheduled for **08:00 Asia/Kolkata** and prepares **one original Reel per day** for the Buffer Instagram channel `arcstudio91`. The scheduled run defaults to Buffer `shareNow`, so it submits the Reel for immediate publishing when the GitHub runner reaches the publish step. GitHub runner startup and platform processing can still introduce delays. Manual `addToQueue` remains available.
 
 ## Editorial coverage
 
@@ -44,7 +44,7 @@ Gemini API quota and any applicable billing are governed by the configured Googl
 ## Publishing schedule
 
 - GitHub Actions prepares the daily Reel at **08:00 IST (02:30 UTC)**.
-- Default Buffer mode is `addToQueue`; actual Instagram send time follows the queue slots configured in Buffer.
+- Scheduled Buffer mode is `shareNow`, so the Reel is submitted for immediate publishing after the 08:00 IST generation run. Select `addToQueue` in a manual run when you prefer Buffer's queue slots.
 - To run manually, open **Actions → ARCSTUDIO91 Daily Research-Led Marathi Reel (Buffer) → Run workflow**.
 - Manual `shareNow` mode is available for an intentional immediate test.
 
