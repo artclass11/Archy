@@ -219,7 +219,7 @@ function createOriginalAmbientScore(duration: number, outputPath: string): void 
     "-y", "-f", "lavfi",
     "-i", "aevalsrc=" + expression + ":s=48000:d=" + duration.toFixed(3),
     "-af",
-    "lowpass=f=3200,highpass=f=48,tremolo=f=0.08:d=0.12," +
+    "lowpass=f=3200,highpass=f=48,tremolo=f=0.12:d=0.12," +
       "aecho=0.8:0.62:480|720:0.10|0.07," +
       "afade=t=in:st=0:d=2.2,afade=t=out:st=" + fadeOutAt.toFixed(3) + ":d=3",
     "-c:a", "pcm_s16le", outputPath,
