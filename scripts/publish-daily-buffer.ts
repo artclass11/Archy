@@ -341,10 +341,10 @@ async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
   healingActions.push(...finalAudit.improvementsApplied);
   const activeCopy = finalAudit.healedCopy;
   if (editorial) {
-    const titleChars = (activeCopy.marathiTitle.match(/[\\u0900-\\u097F]/g) || []).length;
-    const postChars = (activeCopy.marathiPostCaption.match(/[\\u0900-\\u097F]/g) || []).length;
-    const reelChars = (activeCopy.marathiReelCaption.match(/[\\u0900-\\u097F]/g) || []).length;
-    const hashtagCount = (activeCopy.marathiReelCaption.match(/#[\\p{L}\\p{M}\\p{N}_]+/gu) || []).length;
+    const titleChars = (activeCopy.marathiTitle.match(/[\u0900-\u097F]/g) || []).length;
+    const postChars = (activeCopy.marathiPostCaption.match(/[\u0900-\u097F]/g) || []).length;
+    const reelChars = (activeCopy.marathiReelCaption.match(/[\u0900-\u097F]/g) || []).length;
+    const hashtagCount = (activeCopy.marathiReelCaption.match(/#[\p{L}\p{M}\p{N}_]+/gu) || []).length;
     if (titleChars < 6 || postChars < 80 || reelChars < 55 || hashtagCount < 4) {
       throw new Error("Daily editorial copy failed Marathi, caption-depth or hashtag quality checks; no generic fallback will be posted.");
     }
@@ -357,8 +357,8 @@ async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
     ? editorial.sources.slice(0, 2).map((source) => source.title).join(" · ")
     : "";
   const finalReelCaption = editorial
-    ? (activeCopy.marathiReelCaption + "\\n\\n" + visualDisclosure +
-       (sourceLabels ? "\\nसंदर्भ: " + sourceLabels : "")).slice(0, 2150)
+    ? (activeCopy.marathiReelCaption + "\n\n" + visualDisclosure +
+       (sourceLabels ? "\nसंदर्भ: " + sourceLabels : "")).slice(0, 2150)
     : activeCopy.marathiReelCaption;
 
   let activePlan = generateFreeOpenSourcePlan(seedConcept.request);
