@@ -337,9 +337,29 @@ async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
     };
   }
 
-  const finalAudit = validateAndHealMarathiCopy(candidateCopy, fallbackCopy);
+  const finalAudit = validateAndHealMarathiCopy(candidateCopy, editorial ? candidateCopy : fallbackCopy);
   healingActions.push(...finalAudit.improvementsApplied);
   const activeCopy = finalAudit.healedCopy;
+  if (editorial) {
+    const titleChars = (activeCopy.marathiTitle.match(/[\\u0900-\\u097F]/g) || []).length;
+    const postChars = (activeCopy.marathiPostCaption.match(/[\\u0900-\\u097F]/g) || []).length;
+    const reelChars = (activeCopy.marathiReelCaption.match(/[\\u0900-\\u097F]/g) || []).length;
+    const hashtagCount = (activeCopy.marathiReelCaption.match(/#[\\p{L}\\p{M}\\p{N}_]+/gu) || []).length;
+    if (titleChars < 6 || postChars < 80 || reelChars < 55 || hashtagCount < 4) {
+      throw new Error("Daily editorial copy failed Marathi, caption-depth or hashtag quality checks; no generic fallback will be posted.");
+    }
+    if (!activeCopy.marathiReelCaption.toLowerCase().includes("@arcstudio91")) {
+      throw new Error("Editorial Reel caption is missing the correct account attribution.");
+    }
+  }
+  const visualDisclosure = "दृश्य सूचना: हे AI-निर्मित संकल्पनात्मक दृश्य आहे; प्रत्यक्ष प्रकल्प किंवा उत्पादनाचा दस्तऐवजी फोटो नाही.";
+  const sourceLabels = editorial
+    ? editorial.sources.slice(0, 2).map((source) => source.title).join(" · ")
+    : "";
+  const finalReelCaption = editorial
+    ? (activeCopy.marathiReelCaption + "\\n\\n" + visualDisclosure +
+       (sourceLabels ? "\\nसंदर्भ: " + sourceLabels : "")).slice(0, 2150)
+    : activeCopy.marathiReelCaption;
 
   let activePlan = generateFreeOpenSourcePlan(seedConcept.request);
   if (editorial) {
@@ -369,7 +389,7 @@ async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
   fs.writeFileSync(path.join(outDir, "InDepth_Architecture_Plan.md"), activePlan.text, "utf8");
   fs.writeFileSync(path.join(outDir, "marathi_post.txt"), activeCopy.marathiPostCaption, "utf8");
   fs.writeFileSync(path.join(outDir, "marathi_carousel.txt"), activeCopy.marathiCarouselCaption, "utf8");
-  fs.writeFileSync(path.join(outDir, "marathi_reel.txt"), activeCopy.marathiReelCaption, "utf8");
+  fs.writeFileSync(path.join(outDir, "marathi_reel.txt"), finalReelCaption, "utf8");
 
   const imageFiles: [string, string, string, string] = [
     "01_hero.jpg",
@@ -465,7 +485,7 @@ async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
     marathiTitle: activeCopy.marathiTitle,
     marathiPostCaption: activeCopy.marathiPostCaption,
     marathiCarouselCaption: activeCopy.marathiCarouselCaption,
-    marathiReelCaption: activeCopy.marathiReelCaption,
+    marathiReelCaption: finalReelCaption,
     slideAltTexts,
     imageFiles,
     reelFile,
@@ -496,7 +516,7 @@ async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
 
   if (!MODE_DRY_RUN) {
     const nextSlugs = [...state.recentSlugs.filter((slug) => slug !== metadata.slug), metadata.slug].slice(-60);
-    const nextTitles = [...state.recentTitles.filter((title) => title !== activeCopy.marathiTitle), activeCopy.marathiTitle].slice(-60);
+    const nextTitles = [...state.recentTitles.filter((title) => title !== activeCopy.marathiTitle), activeCopy.marathiTitle].slice(-120);
     state.recentSlugs = nextSlugs;
     state.recentTitles = nextTitles;
     state.totalRuns += 1;
@@ -566,51 +586,9 @@ async function publishToBuffer(metadata: DailyMetadataPayload) {
 
   const errors: string[] = [];
 
-  // Idempotent Single Post
-  if (record.singlePostId) {
-    console.log(`[SKIP] Single Post already published today (${record.singlePostId})`);
-  } else {
-    try {
-      const postRes = await publishInstagramSinglePost({
-        token,
-        channelId: channel.id,
-        text: metadata.marathiPostCaption,
-        imageUrl: imageUrls[0],
-        altText: metadata.slideAltTexts[0],
-        mode: queueMode,
-      });
-      record.singlePostId = postRes.id;
-      console.log(`[OK] Buffer Single Post scheduled/published: ${postRes.id}`);
-    } catch (err: any) {
-      errors.push(`Single Post: ${err?.message || err}`);
-    }
-  }
-
-  // Idempotent 4-Slide Carousel
-  if (record.carouselId) {
-    console.log(`[SKIP] 4-Slide Carousel already published today (${record.carouselId})`);
-  } else {
-    try {
-      const carouselRes = await publishInstagramCarousel({
-        token,
-        channelId: channel.id,
-        text: metadata.marathiCarouselCaption,
-        slides: imageUrls.map((url, idx) => ({
-          imageUrl: url,
-          altText: metadata.slideAltTexts[idx],
-        })),
-        mode: queueMode,
-      });
-      record.carouselId = carouselRes.id;
-      console.log(`[OK] Buffer 4-Slide Carousel scheduled/published: ${carouselRes.id}`);
-    } catch (err: any) {
-      errors.push(`Carousel: ${err?.message || err}`);
-    }
-  }
-
-  // Idempotent 9:16 Reel
+  // One original daily Reel only: avoid flooding the audience with three duplicate treatments of the same story.
   if (record.reelId) {
-    console.log(`[SKIP] 9:16 Reel already published today (${record.reelId})`);
+    console.log(`[SKIP] Daily Reel already submitted today (${record.reelId})`);
   } else {
     try {
       const reelRes = await publishInstagramReel({
@@ -621,7 +599,7 @@ async function publishToBuffer(metadata: DailyMetadataPayload) {
         mode: queueMode,
       });
       record.reelId = reelRes.id;
-      console.log(`[OK] Buffer 9:16 Reel scheduled/published: ${reelRes.id}`);
+      console.log(`[OK] Buffer daily cinematic Reel scheduled/published: ${reelRes.id}`);
     } catch (err: any) {
       errors.push(`Reel: ${err?.message || err}`);
     }
