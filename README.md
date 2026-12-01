@@ -19,7 +19,7 @@ An open-source architectural design studio, parametric 3D pipeline, and **Model 
 - **Live MCP Server (`Streamable HTTP` + `Stdio`)**:
   - Connect **ChatGPT**, **Claude Desktop**, **Cursor**, and **Windsurf** directly to ArchPlan Monolith tools (`create_full_working_project`, `generate_free_architecture_plan`, `export_blender_ue5_bundle`, `list_open_source_templates`, `generate_ai_architecture_plan`).
 - **Automated Daily Marathi Instagram Publishing (`@arcstudio91` via Buffer)**:
-  - GitHub Actions workflow (`.github/workflows/daily-instagram-buffer.yml`) runs daily at **09:00 AM IST**, renders 4 architectural slides (`1080×1350`) + a 9:16 H.264 `.mp4` walkthrough reel (`1080×1920`), writes **Marathi (`मराठी`)** captions, and auto-publishes **Single Post**, **4-Slide Carousel**, and **Reel** to `@arcstudio91` using the GitHub secret `AMORDER`.
+  - GitHub Actions workflow (`.github/workflows/daily-instagram-buffer.yml`) runs daily at **08:00 AM IST**, renders 4 architectural slides (`1080×1350`) + a 9:16 H.264 `.mp4` walkthrough reel (`1080×1920`), writes **Marathi (`मराठी`)** captions, and auto-publishes **Single Post**, **4-Slide Carousel**, and **Reel** to `@arcstudio91` using the GitHub secret `AMORDER`.
 - **Automated Daily Email Digest (`artclassstudio11@gmail.com`)**:
   - Cron job (`0 8 * * *`) generates 2 trending architectural project ZIP bundles daily (Plan, Instagram Caption, Blender, UE5, FreeCAD, OBJ) using free open-source generation by default or optional Gemini enrichment.
 
