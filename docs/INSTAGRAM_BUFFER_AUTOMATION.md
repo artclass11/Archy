@@ -21,10 +21,11 @@ It is not a villa-only content cycle. The scheduler stores recent slugs and Mara
 2. **Source gate** — sources are stored in `EDITORIAL_RESEARCH.md`. New-launch stories require at least two grounded sources, and a named manufacturer/product must be corroborated by a source title or URL. Unsupported brand claims fail closed.
 3. **Copy QA** — natural Devanagari Marathi, account attribution, caption depth and non-spam hashtag checks are required. A generic old villa caption is not used as a fallback for a researched story.
 4. **Visuals** — four distinct AI-generated editorial shots are created for the same subject and assembled into a 9:16 cinematic Reel. If the required generated images fail, the workflow stops rather than publishing a generic placeholder.
-5. **Voice and music** — Gemini TTS attempts a Marathi narration. A second audio-understanding pass identifies the spoken language and transcribes the audio; the transcript is compared with the approved Marathi script. A voice track is accepted only when it is clear Marathi and passes the similarity gate. Otherwise, the Reel uses an original synthesized soothing cinematic instrumental score only.
-6. **Render and validate** — FFmpeg creates slow camera motion and soft cross-dissolves. FFprobe verifies 1080 × 1920 H.264 video and AAC audio no higher than 128 kbps before upload.
-7. **Publish** — only the daily Reel is submitted to the exact `@arcstudio91` Buffer channel. The system does not send a duplicate single post and carousel for the same story.
-8. **Verify and report** — the workflow saves Buffer's Reel ID, research provenance, voiceover state, quality information and retry/self-healing notes.
+5. **AI disclosure** — the Buffer API payload sets Instagram metadata `isAiGenerated: true` for the AI-created Reel so Buffer can pass the native AI info disclosure to Instagram.
+6. **Voice and music** — Gemini TTS attempts a Marathi narration. A second audio-understanding pass identifies the spoken language and transcribes the audio; the transcript is compared with the approved Marathi script. A voice track is accepted only when it is clear Marathi and passes the similarity gate. Otherwise, the Reel uses an original synthesized soothing cinematic instrumental score only.
+7. **Render and validate** — FFmpeg creates slow camera motion and soft cross-dissolves. FFprobe verifies 1080 × 1920 H.264 video and AAC audio no higher than 128 kbps before upload.
+8. **Publish** — only the daily Reel is submitted to the exact `@arcstudio91` Buffer channel. The system does not send a duplicate single post and carousel for the same story.
+9. **Verify and report** — the workflow saves Buffer's Reel ID, research provenance, voiceover state, quality information and retry/self-healing notes.
 
 ## One-time configuration
 
