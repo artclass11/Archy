@@ -651,6 +651,7 @@ async function publishToBuffer(metadata: DailyMetadataPayload) {
           dateContext: metadata.dateContext || null,
         },
         instagramPolicyPreflight: metadata.instagramPolicyAudit || null,
+        aiDisclosure: { requestedFromBuffer: Boolean(record.reelId), bufferPostId: record.reelId || null },
         audio: { voiceoverStatus: metadata.voiceoverStatus || "unknown", voiceoverFile: metadata.voiceoverFile || null },
         healingActions: record.healingActions,
         published: {
