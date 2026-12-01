@@ -166,6 +166,25 @@ The output must be useful even when the topic is a product launch: say what it d
     throw new Error(`Unsupported editorial storyType: ${storyType}`);
   }
 
+  const productBrand = typeof parsed.productBrand === "string" ? parsed.productBrand.trim() : "";
+  const productName = typeof parsed.productName === "string" ? parsed.productName.trim() : "";
+  if (storyType === "verified_launch" && sources.length < 2) {
+    throw new Error("A product/new-launch story requires at least two independent grounded sources.");
+  }
+  if (productBrand) {
+    const brandKey = productBrand.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const officialBrandEvidence = sources.some((source) => {
+      const evidence = (source.title + " " + source.url).toLowerCase().replace(/[^a-z0-9]/g, "");
+      return brandKey.length >= 3 && evidence.includes(brandKey);
+    });
+    if (!officialBrandEvidence) {
+      throw new Error("Product brand is not corroborated by a grounded source title or domain.");
+    }
+  }
+  if (productName && !productBrand) {
+    throw new Error("A named product must include its manufacturer for source verification.");
+  }
+
   const imageShotsRaw = parsed.imageShots;
   if (!Array.isArray(imageShotsRaw) || imageShotsRaw.length !== 4) {
     throw new Error("Editorial package must contain exactly four distinct image shot directions.");
@@ -198,8 +217,8 @@ The output must be useful even when the topic is a product launch: say what it d
     voiceoverScript,
     visualPrompt: requiredString(parsed.visualPrompt, "visualPrompt", 1500),
     imageShots,
-    productBrand: typeof parsed.productBrand === "string" ? parsed.productBrand.trim() : "",
-    productName: typeof parsed.productName === "string" ? parsed.productName.trim() : "",
+    productBrand,
+    productName,
     storyType,
     sources,
   };
