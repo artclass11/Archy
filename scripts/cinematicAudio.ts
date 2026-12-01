@@ -206,7 +206,7 @@ export function renderCinematicReel(
     execFileSync("ffmpeg", [
       "-y", "-f", "concat", "-safe", "0", "-i", concatPath,
       ...audioInput,
-      "-map", "0:v", "-map", audioMapIndex,
+      "-map", "0:v", "-map", "1:a",
       "-t", voiceDuration.toFixed(3), "-af", audioFilters,
       "-c:v", "libx264", "-preset", "medium", "-crf", "18",
       "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
