@@ -25,6 +25,20 @@ export interface DailyEditorialPackage {
   sources: EditorialSource[];
 }
 
+const PROJECT_TYPES = [
+  "private residences: independent homes, villas, apartments, urban infill, tiny homes and multi-generational homes",
+  "hospitality: boutique hotels, resorts, eco-lodges, serviced apartments, hostels and wellness retreats",
+  "food and beverage: cafes, coffee roasteries, restaurants, bakeries, food halls and destination dining",
+  "culture and entertainment: museums, galleries, exhibition halls, auditoriums, theatres, cinemas, clubs and music venues",
+  "work and commerce: offices, coworking spaces, studios, retail stores, showrooms, malls and mixed-use developments",
+  "education and research: schools, universities, libraries, labs, maker spaces and innovation campuses",
+  "health and wellbeing: clinics, hospitals, rehabilitation centres, spas and sports facilities",
+  "civic and infrastructure: airports, stations, bus terminals, community centres, public markets and government buildings",
+  "industry and logistics: factories, warehouses, workshops, data centres and agricultural facilities",
+  "public realm and landscape: parks, gardens, plazas, waterfronts, streets, pavilions and ecological restoration",
+  "adaptive reuse: heritage buildings, industrial conversions, retrofit and regeneration projects",
+] as const;
+
 const PILLARS = [
   { slug: "global-architecture", label: "Global architecture and design innovation", focus: "recent built projects, new typologies, adaptive reuse, mass timber, modular construction, passive design, contemporary minimalism" },
   { slug: "ai-and-digital-design", label: "AI, robotics and digital design", focus: "AI-assisted architecture, generative design, BIM, digital twins, construction robotics, computer vision, smart facility management" },
@@ -72,6 +86,8 @@ export async function generateDailyEditorialPackage(args: {
 DATE: ${args.dateIso}
 TODAY'S EDITORIAL PILLAR: ${pillar.label}
 RESEARCH SCOPE: ${pillar.focus}
+PROJECT TYPES TO ROTATE ACROSS THE CHANNEL: ${PROJECT_TYPES.join("; ")}
+Select one project type suited to today’s sourced story. Across weeks, rotate between hospitality (cafes, restaurants, hotels and resorts), culture (museums, auditoriums, clubs and theatres), homes, workplaces, education, health, civic projects, industry and public landscapes. Do not let the account become a villa-only page.
 RECENT ANGLES TO AVOID: ${avoid}
 
 RESEARCH BEFORE WRITING:
