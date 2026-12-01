@@ -35,8 +35,26 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install project dependencies
-        run: npm ci || npm install
+      - name: Install dependencies and self-heal an out-of-sync npm lockfile
+        run: |
+          if npm ci --no-audit --no-fund; then
+            echo "[OK] package-lock.json is synchronized with package.json"
+          else
+            echo "::warning::npm ci found a stale lockfile; regenerating the lockfile from package.json."
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+            npm ci --no-audit --no-fund
+            if ! git diff --quiet -- package-lock.json; then
+              git config user.name "ArchPlan Dependency Repair"
+              git config user.email "automation@users.noreply.github.com"
+              git add package-lock.json
+              git commit -m "chore(deps): synchronize npm lockfile"
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+                echo "[OK] Repaired package-lock.json and committed the update."
+              else
+                echo "::warning::Dependencies are installed with the repaired lockfile for this run, but GitHub did not accept the lockfile commit."
+              fi
+            fi
+          fi
 
       - name: Install free media rendering tools (rsvg-convert + ffmpeg)
         run: |
