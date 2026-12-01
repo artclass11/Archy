@@ -307,12 +307,24 @@ async function prepareDailyAssets(today: Date): Promise<DailyMetadataPayload> {
         break;
       } catch (error) {
         lastResearchError = error;
-        console.warn("[WARN] Editorial research attempt " + attempt + " failed: " + String(error));
+        const message = String(error);
+        const quotaExhausted =
+          Number((error as any)?.status) === 429 ||
+          Number((error as any)?.code) === 429 ||
+          /\\b429\\b|RESOURCE_EXHAUSTED|quota exceeded|current quota/i.test(message);
+        if (quotaExhausted) {
+          lastResearchError = new Error(
+            "Gemini API returned HTTP 429 RESOURCE_EXHAUSTED. This run will not repeat the same request because the response supplied no retry deadline. Check the exact Google AI Studio project attached to the ARCHY key, including both the selected model quota and the Google Search grounding quota: https://aistudio.google.com/rate-limit?timeRange=last-28-days . Also verify that the project is eligible for the model and grounding feature on its current tier. Original response: " + message
+          );
+          console.error("[ERROR] Gemini quota exhausted; skipping blind retry.");
+          break;
+        }
+        console.warn("[WARN] Editorial research attempt " + attempt + " failed: " + message);
         if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 5000));
       }
     }
     if (!editorial) {
-      throw new Error("Fresh sourced editorial story failed after two attempts: " + String(lastResearchError));
+      throw new Error("Fresh sourced editorial story could not be prepared: " + String(lastResearchError));
     }
     console.log("[OK] Fresh research-backed story: " + editorial.topicEnglish +
       " | pillar: " + editorial.pillarLabel + " | sources: " + editorial.sources.length +
@@ -701,8 +713,48 @@ async function main() {
 }
 
 main().catch((err) => {
-  const message = err?.message || String(err);
+  const rawMessage = err?.message || String(err);
+  const quotaFailure =
+    Number(err?.status) === 429 ||
+    Number(err?.code) === 429 ||
+    /\\b429\\b|RESOURCE_EXHAUSTED|quota exceeded|current quota/i.test(String(err));
+  const message = quotaFailure
+    ? "Gemini API quota/eligibility failure (HTTP 429 RESOURCE_EXHAUSTED). Check the project and model plus Google Search grounding limits in https://aistudio.google.com/rate-limit?timeRange=last-28-days . No Instagram or Buffer post was submitted by the failed preparation step. Original response: " + rawMessage
+    : rawMessage;
+
   if (process.env.GITHUB_ACTIONS === "true") {
+    try {
+      const dateIso = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+      const mediaRoot = getMediaRoot();
+      fs.mkdirSync(mediaRoot, { recursive: true });
+      const state = loadAutomationState();
+      state.lastError = message;
+      saveAutomationState(state);
+      const existing = state.publishedDates[dateIso] || {};
+      fs.writeFileSync(
+        path.join(mediaRoot, "health-report.json"),
+        JSON.stringify({
+          dateIso,
+          status: "failed",
+          channel: "arcstudio91",
+          stage: MODE_PREPARE ? "daily_asset_preparation" : MODE_PUBLISH ? "buffer_publish" : "dry_run",
+          quotaFailure,
+          quotaDiagnostics: quotaFailure
+            ? "Inspect the selected project's model RPM/TPM/RPD and built-in Google Search grounding limits in AI Studio. This response did not include a retry deadline."
+            : null,
+          published: {
+            singlePostId: existing.singlePostId || null,
+            carouselId: existing.carouselId || null,
+            reelId: existing.reelId || null,
+          },
+          errors: [message],
+          checkedAt: new Date().toISOString(),
+        }, null, 2),
+        "utf8"
+      );
+    } catch (reportError) {
+      console.error("[WARN] Could not persist failure health report:", reportError);
+    }
     console.error(`::error::Daily Buffer Automation Failed: ${message}`);
   }
   console.error("Daily Buffer Automation Failed:", message);
