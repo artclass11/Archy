@@ -1,12 +1,12 @@
 # ArchPlan Monolith
 
-An open-source architectural design studio, parametric 3D pipeline, and **Model Context Protocol (MCP)** server that turns natural-language prompts and site briefs into **in-depth architectural dossiers**, **interactive Three.js 3D massing**, **ready-to-run Blender 4.x / Unreal Engine 5 / FreeCAD scripts**, **4-slide editorial photography kits**, and **9:16 vertical architectural reels**—running **100% free with zero paid API keys required**.
+An open-source architectural design studio, parametric 3D pipeline, and **Model Context Protocol (MCP)** server that turns natural-language prompts and site briefs into **in-depth architectural dossiers**, **interactive Three.js 3D massing**, **ready-to-run Blender 4.x / Unreal Engine 5 / FreeCAD scripts**, **4-slide editorial photography kits**, and **9:16 vertical architectural reels**—with an open-source core and optional Gemini-powered research, image and voice features. Gemini quota and any applicable billing depend on the configured Google account.
 
 ---
 
 ## Core Capabilities
 
-- **100% Free Open-Source Studio (Zero API Cost)**:
+- **Open-Source Studio + Local-First Tooling**:
   - **Architectural Dossier & PDF**: Parametric site analysis, room-by-room area schedule, structural envelope, finishes schedule, 9:16 reel storyboard, architectural detail story, and Instagram caption.
   - **Interactive 3D Viewport**: Real-time Three.js PBR massing with `3/4 Hero`, `Plan Top`, and `Eye Level` cameras plus `Golden Hour`, `Daylight`, and `Twilight` moods.
   - **4-Slide Editorial Photography Kit**: Browser-rendered 4:5 architectural plates (`Exterior Hero`, `Living Interior`, `Material Detail`, `Environmental Wide`) + 1-click ZIP export.
@@ -18,8 +18,9 @@ An open-source architectural design studio, parametric 3D pipeline, and **Model 
   - `archplan_model.obj` — Universal Wavefront 3D geometry.
 - **Live MCP Server (`Streamable HTTP` + `Stdio`)**:
   - Connect **ChatGPT**, **Claude Desktop**, **Cursor**, and **Windsurf** directly to ArchPlan Monolith tools (`create_full_working_project`, `generate_free_architecture_plan`, `export_blender_ue5_bundle`, `list_open_source_templates`, `generate_ai_architecture_plan`).
-- **Automated Daily Marathi Instagram Publishing (`@arcstudio91` via Buffer)**:
-  - GitHub Actions workflow (`.github/workflows/daily-instagram-buffer.yml`) runs daily at **08:00 AM IST**, renders 4 architectural slides (`1080×1350`) + a 9:16 H.264 `.mp4` walkthrough reel (`1080×1920`), writes **Marathi (`मराठी`)** captions, and auto-publishes **Single Post**, **4-Slide Carousel**, and **Reel** to `@arcstudio91` using the GitHub secret `AMORDER`.
+- **Automated Daily Research-Led Marathi Instagram Reel (`@arcstudio91` via Buffer)**:
+  - GitHub Actions runs at **08:00 IST**, researches a fresh global architecture/building-tech story, creates four AI editorial visuals, generates Marathi TTS and verifies its transcript, then renders one original 9:16 H.264 Reel. When Marathi narration fails QA, it uses an original calm cinematic instrumental bed only. It validates sources, copy, media and duplicate state before submitting one Reel to Buffer.
+  - Topics rotate across homes, cafés, restaurants, hotels, resorts, museums, auditoriums, clubs, workplaces, civic/industrial projects, AI, smart buildings, solar/storage, materials, sustainability, automation and building-product launches. See [the publishing guide](./docs/INSTAGRAM_BUFFER_AUTOMATION.md) and [Instagram content policy](./docs/INSTAGRAM_CONTENT_POLICY.md).
 - **Automated Daily Email Digest (`artclassstudio11@gmail.com`)**:
   - Cron job (`0 8 * * *`) generates 2 trending architectural project ZIP bundles daily (Plan, Instagram Caption, Blender, UE5, FreeCAD, OBJ) using free open-source generation by default or optional Gemini enrichment.
 
