@@ -47,7 +47,10 @@
         "Self-healed architecture plan to free parametric engine (Quota exceeded or billing-enabled API key required for this model. Select a paid key in Settings > Secrets.)",
         "Self-healed 9:16 Reel to local FFmpeg Ken Burns MP4 (404 Model 'gemini-omni-1.2-flash' not found. If this model or capability is only available in v1beta, set the API version to 'v1beta' (see https://ai.google.dev/gemini-api/docs/api-versions). Please verify the model name against the supported list: https://ai.google.dev/gemini-api/docs/models)"
       ],
-      "updatedAt": "2026-12-01T05:31:33.620Z"
+      "updatedAt": "2026-12-01T05:31:37.696Z",
+      "singlePostId": "6b0e5bb810c83b182a94a9d7",
+      "carouselId": "6b0e5bb9ea667602cb8e357d",
+      "reelId": "6b0e5bb948bc0a8b6ee2902c"
     }
   },
   "totalRuns": 5,
