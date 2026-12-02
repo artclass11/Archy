@@ -2,8 +2,8 @@ name: ARCSTUDIO91 Daily Research-Led Marathi Reel (Buffer)
 
 on:
   schedule:
-    # Runs daily at 08:00 AM IST (02:30 UTC); Buffer publishes from its connected queue
-    - cron: "30 2 * * *"
+    # Reactivated schedule: daily at 08:01 AM Asia/Kolkata (02:31 UTC); Buffer publishes from its connected queue
+    - cron: "31 2 * * *"
   workflow_dispatch:
     inputs:
       buffer_mode:
