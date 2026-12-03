@@ -1,5 +1,27 @@
 # ArchPlan Monolith
 
+An open-source architecture studio for site analysis, 3D massing, design exports, reels and MCP-powered workflows.
+
+<p align="center">
+<a href="https://github.com/artclass11/Archy/archive/refs/heads/main.zip"><img alt="Download Source ZIP" src="https://img.shields.io/badge/Download-Source%20ZIP-1F6FEB?style=for-the-badge"></a>
+<a href="https://github.com/artclass11/Archy#live-mcp-server-streamable-http--stdio"><img alt="MCP Server Guide" src="https://img.shields.io/badge/MCP-Server%20Guide-5B5FC7?style=for-the-badge"></a>
+<a href="https://github.com/artclass11/Archy/tree/main/docs"><img alt="Open Project Docs" src="https://img.shields.io/badge/Open-Project%20Docs-4B5563?style=for-the-badge"></a>
+<a href="https://www.instagram.com/amormagics/"><img alt="Contact Instagram" src="https://img.shields.io/badge/Contact-Instagram-C13584?style=for-the-badge"></a>
+</p>
+
+**Status:** Software and MCP source are available. Optional Gemini services may have account quotas or billing; inspect the deployment and security requirements before public use.
+
+The source ZIP contains project files, not a prebuilt installer. A public hosted API or MCP endpoint is not claimed unless explicitly linked above.
+
+**Interested in acquiring, licensing or partnering on this project?** [Contact @amormagics on Instagram](https://www.instagram.com/amormagics/).
+
+## Project documentation
+
+<details>
+<summary>Open full setup instructions, technical documentation and project details</summary>
+
+# ArchPlan Monolith
+
 An open-source architectural design studio, parametric 3D pipeline, and **Model Context Protocol (MCP)** server that turns natural-language prompts and site briefs into **in-depth architectural dossiers**, **interactive Three.js 3D massing**, **ready-to-run Blender 4.x / Unreal Engine 5 / FreeCAD scripts**, **4-slide editorial photography kits**, and **9:16 vertical architectural reels**—with an open-source core and optional Gemini-powered research, image and voice features. Gemini quota and any applicable billing depend on the configured Google account.
 
 ---
@@ -84,3 +106,6 @@ Serves both the web studio and live `/mcp` endpoint on port `3000`.
 
 - **Instagram**: [@amormagics](https://www.instagram.com/amormagics/)
 - **License**: Released under the [MIT License](./LICENSE)
+
+
+</details>
