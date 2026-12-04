@@ -1,19 +1,17 @@
 {
-  "dateIso": "2026-12-01",
-  "projectId": "OS-75649",
-  "slug": "deccan-brick-vault-house",
+  "dateIso": "2026-12-04",
+  "status": "failed",
   "channel": "arcstudio91",
-  "qualityScore": 100,
-  "healingActions": [
-    "Self-healed Marathi copy to minimal template ({\"error\":{\"code\":503,\"message\":\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\"status\":\"UNAVAILABLE\"}})",
-    "Self-healed architecture plan to free parametric engine (Quota exceeded or billing-enabled API key required for this model. Select a paid key in Settings > Secrets.)",
-    "Self-healed 9:16 Reel to local FFmpeg Ken Burns MP4 (404 Model 'gemini-omni-1.2-flash' not found. If this model or capability is only available in v1beta, set the API version to 'v1beta' (see https://ai.google.dev/gemini-api/docs/api-versions). Please verify the model name against the supported list: https://ai.google.dev/gemini-api/docs/models)"
-  ],
+  "stage": "daily_asset_preparation",
+  "quotaFailure": true,
+  "quotaDiagnostics": "Inspect the selected project's model RPM/TPM/RPD and built-in Google Search grounding limits in AI Studio. This response did not include a retry deadline.",
   "published": {
-    "singlePostId": "6b0e5bb810c83b182a94a9d7",
-    "carouselId": "6b0e5bb9ea667602cb8e357d",
-    "reelId": "6b0e5bb948bc0a8b6ee2902c"
+    "singlePostId": null,
+    "carouselId": null,
+    "reelId": null
   },
-  "errors": [],
-  "checkedAt": "2026-12-01T05:33:00.928Z"
+  "errors": [
+    "Gemini API quota/eligibility failure (HTTP 429 RESOURCE_EXHAUSTED). Check the project and model plus Google Search grounding limits in https://aistudio.google.com/rate-limit?timeRange=last-28-days . Check the saved published IDs in the health report; a failed API request is never treated as proof of publication. Original response: Fresh sourced editorial story could not be prepared: Error: Gemini API returned HTTP 429 RESOURCE_EXHAUSTED. This run will not repeat the same request because the response supplied no retry deadline. Check the exact Google AI Studio project attached to the ARCHY key, including both the selected model quota and the Google Search grounding quota: https://aistudio.google.com/rate-limit?timeRange=last-28-days . Also verify that the project is eligible for the model and grounding feature on its current tier. Original response: ApiError: {\"error\":{\"code\":429,\"message\":\"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \",\"status\":\"RESOURCE_EXHAUSTED\",\"details\":[{\"@type\":\"type.googleapis.com/google.rpc.Help\",\"links\":[{\"description\":\"Learn more about Gemini API quotas\",\"url\":\"https://aistudio.google.com/docs/rate-limits\"}]}]}}"
+  ],
+  "checkedAt": "2026-12-04T03:26:36.421Z"
 }
